@@ -112,38 +112,6 @@ function Cell(props: any) {
     };
   }, [useYMapStore.getState()]);
 
-  useEffect(() => {
-    const observer = (yArrayEvent: any) => {
-      for (const change of yArrayEvent.changes.delta) {
-        if (change.insert === undefined) continue;
-        for (const jsonString of change.insert) {
-          const formulaData = JSON.parse(jsonString);
-          if (formulaData.cellId !== cellId) continue;
-          let newFormula: string = formulaData.formula;
-          let formulaInstance: Formula = new Formula(newFormula, cellId, {
-            row: rowIdx,
-            col: getColumnLabel(colIdx),
-            sheetName: "spreadsheet",
-          });
-          let markedCellsTemp: string[] = formulaInstance.getMarkedCells();
-
-          setYMapContent(
-            cellId,
-            YDoc.clientID,
-            formulaInstance.getFormulaResult(),
-            newFormula,
-            yMap.get(cellId)?.[0]?.formulaReferenceCellIds,
-          );
-          console.log(`New formula added: ${newFormula}`);
-        }
-      }
-    };
-    yAllFormulaCells.observe(observer);
-    return () => {
-      yAllFormulaCells.unobserve(observer);
-    };
-  }, [yAllFormulaCells, cellId, rowIdx, colIdx]);
-
   const appendConcurrentUpdates = (): string => {
     let cellFinalContent: string = ""; //when all the concurrent operations are appended to each other (if they exist).
     //yMap.get(cellId).length > 1 returns true if there are concurrent operations.

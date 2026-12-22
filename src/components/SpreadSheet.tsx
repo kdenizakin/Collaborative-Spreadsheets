@@ -19,6 +19,7 @@ import {
   useYColKeepStore,
   useYRowKeepStore,
   useYAllFormulaCellsStore,
+  useYDocStore,
 } from "../YjsStore";
 
 //-----------------------------Types-----------------------------
@@ -32,6 +33,7 @@ type CellId = {
 //---------------------------------------------------------------
 
 //-----------------------------Yjs States-----------------------------
+let yDoc = useYDocStore.getState().YDoc;
 let yMap = useYMapStore.getState().yMap;
 let yColumns = useYColumnsStore.getState().yColumns;
 let yRows = useYRowsStore.getState().yRows;
@@ -147,12 +149,173 @@ const shiftAllFormulaRowLabelsToDown = (formula: string): string => {
 
 //------------------------------------------------------------------------
 
+const generateRandomUid = (): string => uuidv4(10);
+
+const findYArrayElement = (id: string, yArray: Y.Array<string>): number => {
+  let index: number = 0;
+  for (let i = 0; i < yArray.length; i++) {
+    if (id === (yArray.get(i) as string)) index = i;
+  }
+  return index;
+};
+
+const registerFormulaElementCells = (
+  formulaCellId: string, // a cell used in a calculation by a formula cell.
+  targetCellId: string, // a cell used in a calculation by a formula cell.
+) => {
+  let refCell = yMap.get(targetCellId);
+
+  if (refCell !== undefined && refCell[0]) {
+    const currentCell = refCell[0];
+    const currentRefs = currentCell.formulaReferenceCellIds || [];
+
+    if (!currentRefs.includes(formulaCellId)) {
+      const newRefs = [...currentRefs, formulaCellId];
+      currentCell.formulaReferenceCellIds = newRefs;
+      currentCell.markedCells = currentCell.markedCells || [];
+      setYMapContent(
+        targetCellId,
+        currentCell.id,
+        currentCell.content,
+        currentCell.formula || undefined,
+        currentCell.formulaReferenceCellIds,
+      );
+    }
+  }
+};
+
+const deregisterFormulaElementCells = (
+  targetCellId: string, // a cell used in a calculation by a formula cell.
+) => {
+  let refCell = yMap.get(targetCellId);
+
+  if (refCell !== undefined && refCell[0]) {
+    const currentCell = refCell[0];
+    currentCell.formulaReferenceCellIds = [];
+    setYMapContent(
+      targetCellId,
+      currentCell.id,
+      currentCell.content,
+      currentCell.formula,
+      [], // formulaReferenceCellIds
+    );
+  }
+};
+
+const setYMapContent = (
+  cellID: string,
+  operationId: string | number,
+  newContent: string,
+  formula?: string,
+  formulaReferenceCellIds?: string[],
+) => {
+  yMap.set(cellID, []); // see: https://docs.yjs.dev/getting-started/working-with-shared-types#caveats:~:text=So%20when%20you%20modify%20a%20JSON%20object%2C%20you%20will%20actually%20change%20the%20internal%20representation%20of%20Yjs%20without%20notifying%20other%20peers%20of%20that%20change.
+  yMap.set(cellID, [
+    {
+      id: operationId,
+      content: newContent,
+      formula: formula ?? undefined,
+      formulaReferenceCellIds: formulaReferenceCellIds ?? undefined,
+    },
+  ]);
+};
+
+const checkIfFormulaRangeUpdateNecessary = (
+  addedElement: string,
+  currentElementIdx: number,
+): boolean => {
+  if (yAllFormulaCells.length === 0) return false;
+  if (addedElement === "row") {
+    let currentRowId: string = `${currentElementIdx}`;
+    // the variable below is just to find the very first formula defined in the spreadsheet.
+    let rowNumberOfTheFormula: string | undefined = JSON.parse(
+      yAllFormulaCells.get(0),
+    )
+      .formula.split("(")[1]
+      .split(")")[0]
+      .split(":")[0]
+      .replace(/[^0-9]/g, ""); // [^0-9]/g means: find every character that is not a digit.
+    if (
+      yAllFormulaCells.length > 0 &&
+      parseInt(rowNumberOfTheFormula as string) >= parseInt(currentRowId)
+    ) {
+      return true;
+    }
+  } else if (addedElement === "col") {
+    let currentColId: string = `${getColumnLabel(currentElementIdx)}`;
+    if (
+      yAllFormulaCells.length > 0 &&
+      compareLabels(
+        currentColId, //eg. A
+        parseColumnLabel(
+          JSON.parse(yAllFormulaCells.get(0))
+            .formula.split("(")[1]
+            .split(")")[0]
+            .split(":")[0],
+        ).columnName,
+      ) <= 0
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const updateFormulaRanges = (
+  addedElement: string,
+  currentElementIdx: number,
+) => {
+  //if the new column is added after the last formula cell, then no need to shift any formula cells.
+  if (addedElement === "row") {
+    let currentRowId: string = `${currentElementIdx + 1}`;
+    let rightIndexForShift: number = findRightIndexForSortedInsert(
+      yAllFormulaCells,
+      currentRowId,
+    );
+    for (let i = rightIndexForShift; i < yAllFormulaCells.length; i++) {
+      let newFormulaTemp: string = shiftAllFormulaRowLabelsToDown(
+        JSON.parse(yAllFormulaCells.get(i)).formula,
+      );
+      let formulaData = JSON.parse(yAllFormulaCells.get(i));
+      let cellId: string = formulaData.cellId;
+      yAllFormulaCells.delete(i);
+      yAllFormulaCells.insert(i, [
+        JSON.stringify({
+          ...formulaData,
+          cellId: cellId,
+          formula: newFormulaTemp,
+        }),
+      ]);
+    }
+  } else if (addedElement === "col") {
+    let currentColId: string = `${getColumnLabel(currentElementIdx)}`;
+    let rightIndexForShift: number = findRightIndexForSortedInsert(
+      yAllFormulaCells,
+      currentColId,
+    );
+    for (let i = rightIndexForShift; i < yAllFormulaCells.length; i++) {
+      let newFormulaTemp: string = shiftAllFormulaColumnLabelsToRight(
+        JSON.parse(yAllFormulaCells.get(i)).formula,
+      );
+      let formulaData = JSON.parse(yAllFormulaCells.get(i));
+      let cellId: string = formulaData.cellId;
+      yAllFormulaCells.delete(i);
+      yAllFormulaCells.insert(i, [
+        JSON.stringify({
+          ...formulaData,
+          cellId: cellId,
+          formula: newFormulaTemp,
+        }),
+      ]);
+    }
+  }
+};
+
 function SpreadSheet(props: any) {
-  const [columns, setColumns] = useState<ColumnType[]>([]);
-  const [rows, setRows] = useState<RowType[]>([]);
   const [, setColumnPositionIndex] = useState<number>(0);
   const [, setRowPositionIndex] = useState<number>(0);
-
+  const [columns, setColumns] = useState<ColumnType[]>([]);
+  const [rows, setRows] = useState<RowType[]>([]);
   const deleteMapEntry = useYMapStore((state) => state.deleteEntry);
 
   useEffect(() => {
@@ -299,14 +462,14 @@ function SpreadSheet(props: any) {
             console.log(
               `Formula cell ${formulaObject.getMarkedCells()} registered!`,
             );
-            /* setYMapContent(
-                formulaObject.getMarkedCells()[i],
-                YDoc.clientID,
-                formulaObject.getFormulaResult(),
-                formulaObject.getFormula(),
-                undefined,
-                formulaObject.getMarkedCells(),
-              ); //update the formula cell itself (when current cell has the formula). */
+            setYMapContent(
+              formulaObject.getFormulaCellId(),
+              yDoc.clientID,
+              formulaObject.getFormulaResult(),
+              formulaObject.getFormula(),
+              yMap.get(formulaObject.getFormulaCellId())?.[0]
+                ?.formulaReferenceCellIds,
+            );
           }
         }
       });
@@ -323,168 +486,6 @@ function SpreadSheet(props: any) {
       yAllFormulaCells.unobserve(observer);
     };
   }, [yAllFormulaCells]);
-
-  const generateRandomUid = (): string => uuidv4(10);
-
-  const findYArrayElement = (id: string, yArray: Y.Array<string>): number => {
-    let index: number = 0;
-    for (let i = 0; i < yArray.length; i++) {
-      if (id === (yArray.get(i) as string)) index = i;
-    }
-    return index;
-  };
-
-  const registerFormulaElementCells = (
-    formulaCellId: string, // a cell used in a calculation by a formula cell.
-    targetCellId: string, // a cell used in a calculation by a formula cell.
-  ) => {
-    let refCell = yMap.get(targetCellId);
-
-    if (refCell !== undefined && refCell[0]) {
-      const currentCell = refCell[0];
-      const currentRefs = currentCell.formulaReferenceCellIds || [];
-
-      if (!currentRefs.includes(formulaCellId)) {
-        const newRefs = [...currentRefs, formulaCellId];
-        currentCell.formulaReferenceCellIds = newRefs;
-        currentCell.markedCells = currentCell.markedCells || [];
-        setYMapContent(
-          targetCellId,
-          currentCell.id,
-          currentCell.content,
-          currentCell.formula || undefined,
-          currentCell.formulaReferenceCellIds,
-        );
-      }
-    }
-  };
-
-  const deregisterFormulaElementCells = (
-    targetCellId: string, // a cell used in a calculation by a formula cell.
-  ) => {
-    let refCell = yMap.get(targetCellId);
-
-    if (refCell !== undefined && refCell[0]) {
-      const currentCell = refCell[0];
-      currentCell.formulaReferenceCellIds = [];
-      setYMapContent(
-        targetCellId,
-        currentCell.id,
-        currentCell.content,
-        currentCell.formula,
-        [], // formulaReferenceCellIds
-      );
-    }
-  };
-
-  const setYMapContent = (
-    cellID: string,
-    operationId: string | number,
-    newContent: string,
-    formula?: string,
-    formulaReferenceCellIds?: string[],
-  ) => {
-    yMap.set(cellID, []); // see: https://docs.yjs.dev/getting-started/working-with-shared-types#caveats:~:text=So%20when%20you%20modify%20a%20JSON%20object%2C%20you%20will%20actually%20change%20the%20internal%20representation%20of%20Yjs%20without%20notifying%20other%20peers%20of%20that%20change.
-    yMap.set(cellID, [
-      {
-        id: operationId,
-        content: newContent,
-        formula: formula ?? undefined,
-        formulaReferenceCellIds: formulaReferenceCellIds ?? undefined,
-      },
-    ]);
-  };
-
-  const checkIfFormulaRangeUpdateNecessary = (
-    addedElement: string,
-    currentElementIdx: number,
-  ): boolean => {
-    if (yAllFormulaCells.length === 0) return false;
-    if (addedElement === "row") {
-      let currentRowId: string = `${currentElementIdx}`;
-      // the variable below is just to find the very first formula defined in the spreadsheet.
-      let rowNumberOfTheFormula: string | undefined = JSON.parse(
-        yAllFormulaCells.get(0),
-      )
-        .formula.split("(")[1]
-        .split(")")[0]
-        .split(":")[0]
-        .replace(/[^0-9]/g, ""); // [^0-9]/g means: find every character that is not a digit.
-      if (
-        yAllFormulaCells.length > 0 &&
-        parseInt(rowNumberOfTheFormula as string) >= parseInt(currentRowId)
-      ) {
-        return true;
-      }
-    } else if (addedElement === "col") {
-      let currentColId: string = `${getColumnLabel(currentElementIdx)}`;
-      if (
-        yAllFormulaCells.length > 0 &&
-        compareLabels(
-          currentColId, //eg. A
-          parseColumnLabel(
-            JSON.parse(yAllFormulaCells.get(0))
-              .formula.split("(")[1]
-              .split(")")[0]
-              .split(":")[0],
-          ).columnName,
-        ) <= 0
-      ) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  const updateFormulaRanges = (
-    addedElement: string,
-    currentElementIdx: number,
-  ) => {
-    //if the new column is added after the last formula cell, then no need to shift any formula cells.
-    if (addedElement === "row") {
-      let currentRowId: string = `${currentElementIdx + 1}`;
-      let rightIndexForShift: number = findRightIndexForSortedInsert(
-        yAllFormulaCells,
-        currentRowId,
-      );
-      for (let i = rightIndexForShift; i < yAllFormulaCells.length; i++) {
-        let newFormulaTemp: string = shiftAllFormulaRowLabelsToDown(
-          JSON.parse(yAllFormulaCells.get(i)).formula,
-        );
-        let formulaData = JSON.parse(yAllFormulaCells.get(i));
-        let cellId: string = formulaData.cellId;
-        yAllFormulaCells.delete(i);
-        yAllFormulaCells.insert(i, [
-          JSON.stringify({
-            ...formulaData,
-            cellId: cellId,
-            formula: newFormulaTemp,
-          }),
-        ]);
-      }
-    } else if (addedElement === "col") {
-      let currentColId: string = `${getColumnLabel(currentElementIdx)}`;
-      let rightIndexForShift: number = findRightIndexForSortedInsert(
-        yAllFormulaCells,
-        currentColId,
-      );
-      for (let i = rightIndexForShift; i < yAllFormulaCells.length; i++) {
-        let newFormulaTemp: string = shiftAllFormulaColumnLabelsToRight(
-          JSON.parse(yAllFormulaCells.get(i)).formula,
-        );
-        let formulaData = JSON.parse(yAllFormulaCells.get(i));
-        let cellId: string = formulaData.cellId;
-        yAllFormulaCells.delete(i);
-        yAllFormulaCells.insert(i, [
-          JSON.stringify({
-            ...formulaData,
-            cellId: cellId,
-            formula: newFormulaTemp,
-          }),
-        ]);
-      }
-    }
-  };
 
   const addColumn = (
     colId: string,
