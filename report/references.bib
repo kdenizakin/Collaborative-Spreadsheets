@@ -1,14 +1,22 @@
-@inproceedings{yanakieva2023study,
-  author    = {Yanakieva, Elena and Bird, Philipp and Bieniusa, Annette},
-  title     = {A Study of Semantics for {CRDT}-Based Collaborative Spreadsheets},
-  booktitle = {Proceedings of the 10th Workshop on Principles and Practice of Consistency for Distributed Data},
-  series    = {PaPoC '23},
-  pages     = {37--43},
-  year      = {2023},
-  publisher = {Association for Computing Machinery},
-  address   = {New York, NY, USA},
-  doi       = {10.1145/3578358.3591324}
+
+@inproceedings{yanakieva_study_2023,
+	location = {Rome Italy},
+	title = {A Study of Semantics for {CRDT}-based Collaborative Spreadsheets},
+	isbn = {979-8-4007-0086-6},
+	url = {https://dl.acm.org/doi/10.1145/3578358.3591324},
+	doi = {10.1145/3578358.3591324},
+	abstract = {Online collaboration is becoming prevalent in our day-today work. As commercial applications show, next to texts, spreadsheets are an essential tool for storing and organizing shared data. However, concurrent modifications of a collaborative spreadsheet can lead to unexpected results when they reflect implementation decisions rather than user intention. With this paper, we systematically discuss spreadsheet operations and their semantics and propose intention-preserving designs in a concurrent decentralized setting, thus supporting offline operations. We further explore different data models for shared spreadsheets based on composed Conflict-free Replicated Data Types ({CRDTs}) and give an implementation in the local-first framework Yjs.},
+	eventtitle = {{PaPoC} '23: 10th Workshop on Principles and Practice of Consistency for Distributed Data},
+	pages = {37--43},
+	booktitle = {Proceedings of the 10th Workshop on Principles and Practice of Consistency for Distributed Data},
+	publisher = {{ACM}},
+	author = {Yanakieva, Elena and Bird, Philipp and Bieniusa, Annette},
+	urldate = {2026-12-15},
+	date = {2023-05-08},
+	langid = {english},
+	file = {PDF:C\:\\Users\\deniz\\Zotero\\storage\\5FML26SI\\Yanakieva et al. - 2023 - A Study of Semantics for CRDT-based Collaborative Spreadsheets.pdf:application/pdf},
 }
+
 
 @misc{yjs,
   author       = {Jahns, Kevin},
@@ -93,4 +101,42 @@
   month        = jul,
   howpublished = {\url{https://medium.com/@mohamedhedi.aissi/priority-queue-in-typescript-implementation-updating-priority-of-heap-elements-removing-c35a276f9b1a}},
   note         = {Medium. Accessed: 2026-10-24}
+}
+
+@online{luckysheet,
+    title = {{Luckysheet}},
+    organization = {GitHub},
+    url = {https://github.com/dream-num/Luckysheet},
+    urldate = {2026-12-15}
+}
+
+@online{coursera_typescript_2026,
+    author  = {{Coursera Staff}},
+    title   = {{TypeScript} vs. {JavaScript}: A Guide},
+    date    = {2026-05-12},
+    url     = {https://www.coursera.org/articles/typescript-vs-javascript},
+    urldate = {2026-12-15}
+}
+
+@online{freecodecamp_compiled_2020,
+    author  = {{freeCodeCamp}},
+    title   = {Interpreted vs Compiled Programming Languages: What's the Difference?},
+    date    = {2020-01-10},
+    url     = {https://www.freecodecamp.org/news/compiled-versus-interpreted-languages/},
+    urldate = {2026-12-15}
+}
+
+@misc{preguica_conflict-free_2018,
+	title = {Conflict-free Replicated Data Types ({CRDTs})},
+	url = {http://arxiv.org/abs/1805.06358},
+	doi = {10.1007/978-3-319-63962-8\_185-1},
+	abstract = {A conflict-free replicated data type ({CRDT}) is an abstract data type, with a well defined interface, designed to be replicated at multiple processes and exhibiting the following properties: (1) any replica can be modified without coordinating with another replicas; (2) when any two replicas have received the same set of updates, they reach the same state, deterministically, by adopting mathematically sound rules to guarantee state convergence.},
+	author = {Preguiça, Nuno and Baquero, Carlos and Shapiro, Marc},
+	urldate = {2026-12-16},
+	date = {2018-05-16},
+	langid = {english},
+	eprinttype = {arxiv},
+	eprint = {1805.06358 [cs.DC]},
+	keywords = {Computer Science - Distributed, Parallel, and Cluster Computing},
+	file = {PDF:C\:\\Users\\deniz\\Zotero\\storage\\NA5U5RKY\\Preguiça et al. - 2018 - Conflict-free Replicated Data Types (CRDTs).pdf:application/pdf},
 }

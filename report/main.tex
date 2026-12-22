@@ -1,223 +1,331 @@
-\documentclass{article}
+\documentclass[journal]{IEEEtran}
 \usepackage[utf8]{inputenc}
-\usepackage[style=apa, backend=biber]{biblatex}
-\addbibresource{references.bib}
-
-\usepackage{hyperref}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{graphicx}
+\usepackage{textcomp}
 \usepackage{listings}
+\usepackage{microtype}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\usepackage{hyperref}
+\usepackage{placeins}
+
+
+\addbibresource{references.bib}
+\renewcommand*{\bibfont}{\footnotesize}
+\setlength{\bibitemsep}{0pt}
+\setlength{\biblabelsep}{0.5em}
+\setcounter{biburlnumpenalty}{8000}
+\setcounter{biburlucpenalty}{9000}
+\setcounter{biburllcpenalty}{9000}
+\AtBeginBibliography{\raggedright}
 
 \hypersetup{
     colorlinks=true,
     linkcolor=blue,
     urlcolor=blue,
-    citecolor=blue
+    citecolor=blue,
+    pdftitle={FormulaSync: Synchronizing Formulas in Collaborative Spreadsheets},
+    pdfauthor={Korhan Deniz AKIN},
+    bookmarksnumbered=true
 }
 
-\title{\textbf{FormulaSync: A Coordination of Shared State and Formulas in Collaborative Spreadsheets}}
-\author{Korhan Deniz AKIN}
-\date{}
+\setcounter{tocdepth}{3}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\lstdefinestyle{typescript}{
+    basicstyle=\footnotesize\ttfamily,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=true,
+    aboveskip=4pt,
+    belowskip=4pt,
+    upquote=true
+}
 
 \begin{document}
 
+\title{FormulaSync: Synchronizing Formulas in Collaborative Spreadsheets}
+\author{Korhan~Deniz~AKIN}
+\markboth{Guided Research: FormulaSync}%
+         {AKIN: FormulaSync}
 \maketitle
+\IEEEpeerreviewmaketitle
 
 \tableofcontents
 \newpage
 
-\section{General Information}
+\section{General Information and Problem Definition}
+\label{sec:general}
+The initial objective was to develop a collaborative spreadsheet application, named as FormulaSync, 
+that supports real-time collaboration and formula parsing similar to Microsoft Excel.
 
-In this research, the aim is to build a collaborative spreadsheet that supports formula parsing like Microsoft Excel.
-React.js and TypeScript are used to build the application. 
-Typescript is chosen instead of Javascript because it provides strict typing.
-Synchronization across multiple clients was achieved by Yjs
-which is a JavaScript framework that uses Conflict-free Replicated Data Types (CRDTs) 
-with an abstraction of shared data \cite{yjs}. Zustand is used for global React state management. 
-Real-time updates are transmitted to the connected peers using a WebSocket layer which is implemented by y-websocket.
+The main challenge in developing a collaborative spreadsheet is maintaining a consistent data across 
+replicas while allowing users to modify the spreadsheet concurrently. 
+When this is combined with formula parsing, formula result recalculation existing frameworks might not be sufficient. 
 
-\section{Problem Definition}
+Therefore, the objectives of this guided research are as follows:
+\begin{itemize}
+    \item Implementing an end-user spreadsheet that provides real-time synchronization among multiple clients.
+    \item Supporting formula parsing and evaluation for basic mathematical operations.
+    \item Handling conflicts caused from concurrent modifications.
+    \item Maintaining a single consistent spreadsheet among replicas in the presence
+    of formula dependencies.
+    \item In combination with the Master's thesis, the final goal is to develop and publish a npm package. 
+\end{itemize}
+
+React.js and TypeScript are used to implement FormulaSync.
+TypeScript is chosen instead of JavaScript because it provides strict typing that simplifies code debugging.
+Synchronization across multiple clients was achieved by Yjs, which is a JavaScript framework that uses Conflict-free Replicated Data Types (CRDTs)
+for storing shared data among multiple users~\cite{yjs}. Zustand is used for global React state management.
+Real-time updates are transmitted to the connected peers using a WebSocket layer, which is implemented by y-websocket.
+Most of the functionalities have been tested with unit tests.
+
+
+\subsection{TypeScript and JavaScript}
+\label{sec:typescript-and-javascript}
+For implementation, TypeScript was chosen over JavaScript because it is easier to debug and has gained popularity in recent years.
+
+JavaScript is an object-oriented, client-side, and interpreted programming language that is mostly used for web development.
+It is a client-side programming language because the JavaScript code is executed in the user's browser rather than on a server \cite{coursera_typescript_2026}.
+Interpreted means that JavaScript does not get compiled into machine code like C and C++. 
+This makes interpreted languages slower, but as they use 'Just-in-Time' JIT compilation (or dynamic compilation), this gives them a bit more speed \cite{freecodecamp_compiled_2020}.
+
+In contrast to TypeScript, JavaScript does not require type definitions. 
+This means the type of the variable is determined at runtime, which is called Dynamic Typing. 
+Dynamic Typing provides flexibility but makes code harder to debug and more error-prone. 
+
+On the other hand, TypeScript is an open-source, strongly typed and statically typed programming language developed by Microsoft \cite{coursera_typescript_2026}. 
+This means TypeScript requires a compiler that parses the code, performs type checking, and produces JavaScript code.
+Compile time type checking makes code debugging easier.
+Even though TypeScript runs slower than JavaScript, it simplifies large-scale application development \cite{coursera_typescript_2026}.
+
+
+\subsection{CRDTs Overview}
+FormulaSync uses the Yjs framework and is built on CRDT data types. 
+For this reason, it is beneficial to provide some background information.
+
+According to \textcite{preguica_conflict-free_2018}, Conflict-Free Replicated Data Types CRDTs are special data types that have an interface. 
+When communicating through this interface, replicas eventually converge to the same state when there is concurrency between their operations.
+Concurrency occurs when it is not possible to order events (e.g. two clients executing operations while they are offline).
+This situation is illustrated with a disconnect button in this research.
+
+
+CRDTs allow replicas to diverge temporarily; however, they eventually converge to the same state \cite{ preguica_conflict-free_2018}.
+
+
+\subsection{Yjs Framework Overview}
+\label{sec:yjs-overview}
+
 
 \section{Related Work}
+\label{sec:related}
+
 \subsection{Semantics for CRDT-based Collaborative Spreadsheets}
-Our research builds upon the work of \textcite{yanakieva2023study}. In their work, they compared several data models 
-on implementing collaborative spreadsheets and proposed an implementation
-which supports conflict resolution for offline operations using a combination of existing replicated data types provided by Yjs. 
-They proposed a new data model called "Fixed Elements (Remove-keep)" to prevent data loss when a user modifies a cell and, 
-at the same time, another user deletes the corresponding column or row. 
-They did this by using two y-arrays (to keep track of the orders of cell IDs), a y-map (to associate cell IDs to their contents) 
-and two "keep" y-maps for columns and rows. 
-The idea is to store the "keep" IDs in these maps when there is a "positive update" on a cell.
-If there is a removal operation concurrent to the positive update, the "keep" IDs are used to undo the removal operation. 
-Y.UndoManager was used to implement the undo operation.
-This implementation is used in our research as well. 
-Update-wins CRDT for cell content and formula support is also implemented in our research which was not present in the original work. 
+Our research builds upon \textcite{yanakieva_study_2023}'s study.
 
+\textcite{yanakieva_study_2023} implemented a collaborative spreadsheet using JavaScript and Yjs.
+They compared several approaches to construct data structures using combinations of existing replicated data types provided by the Yjs framework 
+to make comparisons in terms of their conflict resolution semantics for offline/concurrent operations
+and whether they are suitable for a spreadsheet implementation in terms of performance.
 
-\subsection{AegisSheet: A Compositional CRDT for Collaborative Spreadsheets} \par
+The main problem addressed in their study was the concurrent modification of a cell and the removal of its corresponding row or column 
+(e.g. offline clients make modifications concurrently). 
+Several conflict resolution strategies for this situation were pointed out: 
+Remove-wins where the cell modification is lost, Remove-reset where only the modified cell on a row/column
+is preserved other content is deleted, and Update-wins where the removal operation is undone.
+They focused on a data structure that adheres to the Update-wins semantics.
 
-Another relevant work is AegisSheet, which uses a composition of CRDTs for collaborative spreadsheets. 
+The corresponding data structure is called as Fixed Elements (Remove-keep) was formulated that prevents data loss when a user modifies a cell and, 
+at the same time, another user deletes the corresponding column or row.
+To implement Fixed Elements, two \code{Y.Array} (to keep track of the order of row and column IDs), 
+a \code{Y.Map} (to associate row and column IDs with cell contents) and two Keep \code{Y.Map} for columns and rows were used.
+The idea was to store the Keep IDs in these maps when there is a positive update on a cell.
+If there is a removal operation concurrent to the positive update, these maps are iterated to undo the removal operation.
+\code{Y.UndoManager} was used to implement the undo operation which is also the case for our research.
+
+In conclusion, \textcite{yanakieva_study_2023} pointed out a conflict resolution strategy by extending Array/Sequence CRDT,
+the reactive formula parsing feature, column and row reordering, cell copy/pasting have not been added which is mentioned as future work.
+
+\subsection{AegisSheet: A Compositional CRDT for Collaborative Spreadsheets}
+Another relevant work is AegisSheet, which uses a composition of CRDTs for collaborative spreadsheets.
 It was implemented by \textcite{pfeil2026aegissheet}. Their implementation involves conflict resolution for:
 
 \begin{itemize}
-    \item Concurrent cell edit and column/row deletion as similar to the approach used in the work of \textcite{yanakieva2023study},
+    \item Concurrent cell edit and column/row deletion as similar to the approach used in the work of \textcite{yanakieva_study_2023},
     \item concurrent cell edits by using Multi-Value CRDTs (allowing user to select the desired value),
     \item concurrent cell edit and column move,
     \item concurrent range creation and column deletion.
 \end{itemize}
 
-In their implementation, rows and columns were stored using identifiers and 
-cell content was stored in a map with keys following orders of row/column ID pairs. 
+In their implementation, rows and columns were stored using identifiers and
+cell content was stored in a map with keys following orders of row/column ID pairs.
 In this form, it carries similarities to the previous study as well as to our own study.
 
 Their implementation also supports moving columns/rows and an undo feature (which are not implemented in our research).
-As demonstrated by \textcite{kleppmann2020moving}, standard list CRDTs encounter duplicate elements 
+As demonstrated by \textcite{kleppmann2020moving}, standard list CRDTs encounter duplicate elements
 when moving elements concurrently because move operation requires to delete an element from one position and insert it into another.
-Therefore, in order to handle this issue, they created a new CRDT called "ReplicatedUniqueList".
+Therefore, in order to handle this issue, they created a new CRDT called \code{ReplicatedUniqueList}.
 
-
-They didn't address formula support in their implementation.
+They didn't introduce formula support in their implementation.
 
 \subsection{Conflict-free Replicated Spread Sheets}
-\textcite{sypytkowski2023crdttables} proposed an implementation of a collaborative spreadsheet named as "Conflict-free Replicated Spread Sheets".
+\textcite{sypytkowski2023crdttables} proposed an implementation of a collaborative spreadsheet named as ``Conflict-free Replicated Spread Sheets''.
 
 In his implementation, in comparison to our approach, he didn't use Yjs framework. Instead, he implemented the spreadsheet using
-standard arrays and LSeq data structure. 
+standard arrays and LSeq data structure.
 
 He stored spreadsheet data in a single table. This table was constructed as an array of rows, and each row was an array of cells.
-Each cell carries last-writer-wins semantics. To do this, there is companion 'versions' table containing timestamps for each cell.
+Each cell carries last-writer-wins semantics. To do this, there is companion \code{versions} table containing timestamps for each cell.
 
-In order to keep track of the order of rows and columns, 
+In order to keep track of the order of rows and columns,
 he used LSeq data structure because using a standard array structure does not provide a way to maintain the order of elements in a collaborative environment.
-For example, with a standard array, if two users concurrently insert elements at the same index, the order of these elements will be lost. 
-The idea behind of LSeq is "Fractional Indexing". Fractional Indexing is an approach which assigns IDs to each of its elements.
-When a new element is inserted between two elements, the real-number averages of the two elements should be calculated for the new element's ID. 
+For example, with a standard array, if two users concurrently insert elements at the same index, the order of these elements will be lost.
+The idea behind of LSeq is ``Fractional Indexing''. Fractional Indexing is an approach which assigns IDs to each of its elements.
+When a new element is inserted between two elements, the real-number averages of the two elements should be calculated for the new element's ID.
 With this way, eventual consistency is guaranteed in every replica and there is no need to shift remaining elements.
-In the implementation of \textcite{sypytkowski2023crdttables}, these IDs are a combination of sequence of bytes (e.g. byte[]) and the ID of the replica. 
+In the implementation of \textcite{sypytkowski2023crdttables}, these IDs are a combination of sequence of bytes (e.g. \code{byte[]}) and the ID of the replica.
 These sequences are used to order elements with lexical ordering.
-When a new element is inserted, it is assigned a new ID that is lexically between the IDs of its neighbors. 
-For example, if there are 2 elements with IDs 'a' and 'b', a new element would be assigned an ID that is lexically between 'a' and 'b' (e.g. 'ab').
+When a new element is inserted, it is assigned a new ID that is lexically between the IDs of its neighbors.
+For example, if there are 2 elements with IDs \code{a} and \code{b}, a new element would be assigned an ID that is lexically between \code{a} and \code{b} (e.g. \code{ab}).
 
 His implementation consists of 4 main operations:
 \begin{itemize}
-    \item Insertion of columns/rows. Each insertion operation assigns a timestamp to each cell which is called as 'version timestamp'. 
-    \item Update: What is interesting about this operation is that 
-    it expands the table if the user tries to update a window 
+    \item \emph{Insertion of columns/rows.} Each insertion operation assigns a timestamp to each cell which is called as ``version timestamp''.
+    \item \emph{Update:} What is interesting about this operation is that
+    it expands the table if the user tries to update a window
     that is out of the current table's bounds.
-    This approach prevents the loss of updates; 
-    otherwise, if the table does not expand to apply updates, 
-    and if a table updated by one user is larger than the one belong to the other user, 
+    This approach prevents the loss of updates;
+    otherwise, if the table does not expand to apply updates,
+    and if a table updated by one user is larger than the one belong to the other user,
     updates falling outside the dimensions of the smaller table would be lost.
-    Each update operation assigns a timestamp to each cell which is called as 'version timestamp'. 
-    \item Delete: Each delete operation has a timestamp as well. Before any deletion of a column/row, all cells on to be deleted row/column are iterated 
-    and the 'version timestamp' of a cell is compared with the deletion timestamp.
-    If the version timestamp is greater than the deletion timestamp, it means there is a concurrent update operation of a cell. 
+    Each update operation assigns a timestamp to each cell which is called as ``version timestamp''.
+    \item \emph{Delete:} Each delete operation has a timestamp as well. Before any deletion of a column/row, all cells on to be deleted row/column are iterated
+    and the ``version timestamp'' of a cell is compared with the deletion timestamp.
+    If the version timestamp is greater than the deletion timestamp, it means there is a concurrent update operation of a cell.
     In this case, deletion is not performed.
     If that's not the case the cell value is set to null.
     If the column/row has only null values left, then it is deleted from the table.
-    \item Selection: To select a window of cells. This operation consists of a set of applications such as formula ranges (e.g. SUM (A1:B2)), 
-    applying a set of formatting attributes to multiple cells, merging cells and preventing displayed content to be changed unexpectedly 
-    when there is a copy/paste operation from another user. As he mentioned, this operation comes with a problem of concurrent row/column addition or deletion. 
-    For example, if a user selects a range of cells (e.g. SUM (A1:B2)) and another user deletes a column/row in that range, the range will differ from our initial selection.
+    \item \emph{Selection:} To select a window of cells. This operation consists of a set of applications such as formula ranges (e.g. \code{SUM(A1:B2)}),
+    applying a set of formatting attributes to multiple cells, merging cells and preventing displayed content to be changed unexpectedly
+    when there is a copy/paste operation from another user. As he mentioned, this operation comes with a problem of concurrent row/column addition or deletion.
+    For example, if a user selects a range of cells (e.g. \code{SUM(A1:B2)}) and another user deletes a column/row in that range, the range will differ from our initial selection.
     To address this issue, he proposed a solution that is based on the idea of logical indexing. Two opposite points of the intended selection are represented as
-    logical indexes. These indexes are again implemented with LSeq data structure. 
+    logical indexes. These indexes are again implemented with LSeq data structure.
 \end{itemize}
 
-In his blog, \textcite{sypytkowski2023crdttables} mentioned some optimizations as well. Such as "Indexing Selections" using R-Trees for selections 
-in order to listen to changes in the selected cells and recalculate formulas accordingly. However, he didn't implement this feature, and later he mentioned that 
-benefits are negligible compared to the brute-force selection of cells. 
-
-
+In his blog, \textcite{sypytkowski2023crdttables} mentioned some optimizations as well. Such as ``Indexing Selections'' using R-Trees for selections
+in order to listen to changes in the selected cells and recalculate formulas accordingly. However, he didn't implement this feature, and later he mentioned that
+benefits are negligible compared to the brute-force selection of cells.
 
 \subsection{Luckysheet}
-
-Another open-source web spreadsheet is \cite{luckysheet}.
+Another open-source web spreadsheet is Luckysheet~\cite{luckysheet}.
 In contrast to the previously mentioned CRDT-based approaches, Luckysheet relies on a
 client-server architecture rather than CRDTs.
 
 \subsection{Univer}
 
 \subsection{TinyCld Calc}
+
 \subsection{Framacalc}
 
+
 \section{Representing Spreadsheet Data in Yjs}
+\label{sec:representation-spreadsheet}
+Representing spreadsheet in a collaborative environment was quite straightforward.
+Yjs framework was very useful because it abstracts all the network broadcasting messages,
+CRDT implementations, merging updates with CRDTs, and even WebSocket connections.
+Therefore, none of these aspects are needed to be reimplemented.
+However, using this framework with React's state management was the hardest part
+because Yjs only solves synchronization between other clients not how the client's screen is updated
+and how does the data is displayed.
+In relevant sections this will be explained further.
 
-\subsection{Overview}
-Representing spreadsheet in a collaborative environment was quite straightforward. 
-Yjs framework was very useful because it abstracts all the network broadcasting messages, 
-CRDT implementations, merging updates with CRDTs, and even WebSocket connections. 
-Therefore, none of these aspects are needed to be reimplemented. 
-However, using this framework with React's state management was the hardest part 
-because Yjs only solves synchronization between other clients not how the client's screen is updated 
-and how does the data is displayed. 
-In relevant sections this will be explained further.  
+The implementation uses 2 arrays and a map. These arrays store cell IDs and are crucial to display them on the table with respect to the order. 
+The map is used to store the content of the cells. 
+This means there is no global grid, which might cause bottlenecks during adding/removing columns/rows so, 
+instead of storing the entire table as a matrix, the sheet is stored into separate structures.
 
-The implementation uses 2 arrays and a map. These arrays store cell IDs and are crucial to display them on the table with respect to the order. The map is used to store the content of the cells. This means there is no global grid, which might cause bottlenecks during adding/removing columns/rows so, instead of storing the entire table as a matrix, the sheet is stored into separate structures.
+\subsection{Spreadsheet Component}
 
-\subsection{YColumns \& YRows (SpreadSheet.tsx)}
 
-These are CRDT-based arrays that are responsible for ordering cells in the spreadsheet. 
-Using a map structure is not enough to ensure ordering, because maps are unordered. 
+\subsection{YColumns \& YRows Arrays}
+These are CRDT-based arrays in Spreadsheet component that are responsible for ordering cells in the spreadsheet.
+Using a map structure is not enough to ensure ordering, because maps are unordered.
 
-They appear in the SpreadSheet.tsx component. 
-In this component, YColumns and YRows are used to transfer cell IDs to the Spreadsheet's React State when this component is mounted. 
-Later, 'columns' and 'rows' states are used in the table to display the content. 
-They show how the spreadsheet synchronizes the Yjs shared column data with the local React state. 
-Because Yjs data structures live outside the React state, changes in Yjs do not trigger a re-render in the user interface (as mentioned before). 
-An observer function inside 'useEffect' bridges this gap. When a user adds or removes a column, the observer function receives an event: 
+They appear in the \code{SpreadSheet.tsx} component.
+In this component, YColumns and YRows are used to transfer cell IDs to the Spreadsheet's React State when this component is mounted.
+Later, \code{columns} and \code{rows} states are used in the table to display the content.
+They show how the spreadsheet synchronizes the Yjs shared column data with the local React state.
+Because Yjs data structures live outside the React state, changes in Yjs do not trigger a re-render in the user interface (as mentioned before).
+An observer function inside \code{useEffect} bridges this gap. When a user adds or removes a column, the observer function receives an event:
 
 \begin{itemize}
-    \item Insertions: When new column IDs are inserted, their target index is found using 'findYArrayElement' function. 
-    The new column is inserted into the local 'columns' array.
-    \item Deletions: Deleted column IDs are collected from into a data structure. Then the local React state is then updated by filtering out these deleted columns.
+    \item \emph{Insertions:} When new column IDs are inserted, their target index is found using \code{findYArrayElement} function.
+    The new column is inserted into the local \code{columns} array.
+    \item \emph{Deletions:} Deleted column IDs are collected from into a data structure. Then the local React state is then updated by filtering out these deleted columns.
 \end{itemize}
 
-\subsection{YMap (Cell.tsx)}
 
-To keep values of each cell, YMap structure was used. It's a CRDT-based key-value (Yjs provided abstraction for CRDTs as mentioned) 
-pair where IDs are defined as: \\ \verb|let cellId: string = `${col.id},${row.id}`;| \\ and contents are just texts. 
-To use the YMap effectively, for every Cell on the spreadsheet, an observer is defined. 
-This observer is responsible for keeping track of the remote updates of the Cell's own content. 
-This comes with a performance cost, but the benefits are not negligible and was the most convenient approach so far rather than using a global grid. 
+\subsection{Cell Component}
+To keep values of each cell, YMap structure was used. 
+It's a CRDT-based key-value (Yjs provided abstraction for CRDTs as mentioned)
+pair where IDs are defined as:
+\begin{lstlisting}[style=typescript]
+let cellId: string = `${col.id},${row.id}`;
+\end{lstlisting}
+and contents are just texts.
+To use the YMap effectively, for every Cell on the spreadsheet, an observer is defined.
+This observer is responsible for keeping track of the remote updates of the Cell's own content.
+This comes with a performance cost, but the benefits are not negligible and was the most convenient approach so far rather than using a global grid.
 
-First, with this approach, storing Cell components in a global grid was not needed. 
+First, with this approach, storing Cell components in a global grid was not needed.
 If there was a global grid, adding or removing rows/columns would be costly because of shifting all the remaining elements.
 
-This observer also has an implementation for Update-Wins CRDT. 
-The idea behind it is to store updates that are concurrent to each other (e.g., offline clients performing updates) and merge them by concatenation. 
-That's the reason why YMap entries have arrays as their values. 
-Later appendConcurrentUpdates() is called to do string concatenation (merging concurrent updates).
+This observer also has an implementation for Update-Wins CRDT.
+The idea behind it is to store updates that are concurrent to each other (e.g., offline clients performing updates) and merge them by concatenation.
+That's the reason why YMap entries have arrays as their values.
+Later \code{appendConcurrentUpdates()} is called to do string concatenation (merging concurrent updates).
 
 \subsection{YColKeep \& YRowKeep (SpreadSheet.tsx)}
 
 With the standard Yjs, data was lost when a user modified a cell and, at the same time,
-another user deleted the corresponding column or row. 
-To solve this problem, this implementation uses the idea of 'keep' arrays which has been proposed by \cite{yanakieva2023study}. 
-This structure prevents data loss mentioned above. 
-The solution involves storing a "keep ID" for each cell that is being modified. 
-When there is a positive update on a cell: "keep ID" \\ \verb |let keepId: RemoveKeepOperationId = `c${YDoc.clientID as number}.${1 as number}`;| 
-is stored in those arrays. Clients monitor the changes of arrays with observers, and if they are non-empty, 
+another user deleted the corresponding column or row.
+To solve this problem, this implementation uses the idea of ``keep'' arrays which has been proposed by \textcite{yanakieva_study_2023}.
+This structure prevents data loss mentioned above.
+The solution involves storing a ``keep ID'' for each cell that is being modified.
+When there is a positive update on a cell: ``keep ID''
+\begin{lstlisting}[style=typescript]
+let keepId: RemoveKeepOperationId =
+  `c${YDoc.clientID as number}.${1 as number}`;
+\end{lstlisting}
+is stored in those arrays. Clients monitor the changes of arrays with observers, and if they are non-empty,
 undo operations are performed equal to the number of elements in the array structures.
 
 \section{Formula Support}
+\label{sec:formulas}
 
 \subsection{Information}
+\label{sec:formula-information}
 
 Supporting formulas in a collaborative environment would be interesting for several reasons:
 
 \begin{enumerate}
-    \item Retrieving spreadsheet data for formula calculation. 
+    \item Retrieving spreadsheet data for formula calculation.
     What is the feasible way of doing this without ruining the spreadsheet if there are offline users too?
     \item Prevention of circular referencing during calculation and recalculation.
-    \item Reactivity of the formula cells. When a formula is defined, the corresponding cells are marked. 
+    \item Reactivity of the formula cells. When a formula is defined, the corresponding cells are marked.
     When there is an update on these marked cells, the formula should be recalculated and the result should be displayed in the formula cell.
-    \item Shifting ranges of cells when a new row or column is added before or above the cell that stores 
-    the range of cells, or when such a row or column is deleted. 
+    \item Shifting ranges of cells when a new row or column is added before or above the cell that stores
+    the range of cells, or when such a row or column is deleted.
     \item Concurrent row/column addition and deletion between range of cells that are used in a formula.
-    \item Formula recalculation for every update and its probable bottlenecks. 
-    For example, let's say a result is computed for a formula using 10000 cells and 
-    a user updates one cell value by incrementing it by one. 
-    In this scenario, should the formula be calculated from the very beginning, 
-    or is it possible to support this functionality more efficiently? 
-    While the current implementation does so by recalculating the formula, 
+    \item Formula recalculation for every update and its probable bottlenecks.
+    For example, let's say a result is computed for a formula using 10\,000 cells and
+    a user updates one cell value by incrementing it by one.
+    In this scenario, should the formula be calculated from the very beginning,
+    or is it possible to support this functionality more efficiently?
+    While the current implementation does so by recalculating the formula,
     implementing more efficient algorithms is possible.
 \end{enumerate}
 
@@ -229,93 +337,124 @@ In this section, relevant parts of functions/components for formula calculation 
 
 \subsubsection{Formula Parser}
 
-First, the \texttt{`fast-formula-parser`} \cite{fastformula} library is used for formula functionality. 
+First, the \code{fast-formula-parser}~\cite{fastformula} library is used for formula functionality.
 With this library, my implementation supports basic arithmetic operations, cell references, and range references.
-The main implementation for this library is in 'Formula.ts'.
+The main implementation for this library is in \code{Formula.ts}.
 This class is responsible for parsing the formula, detecting circular references, and recalculating the formula
 when there are updates on the marked cells. A pop-up is displayed when a circular reference is detected. For this,
-\cite{sweetalert2} library is used.
+SweetAlert2~\cite{sweetalert2} library is used.
 
-This class has several attributes, which are: 'formula', 'cellId', 'position', 'formulaResult', 'markedCells', 'operation', 'leftBoundaries', and 'rightBoundaries'.
-Attributes for left and right boundaries are used to store the leftmost and rightmost cell row and column names in a formula range (e.g. SUM(A1:B2), left boundary: A1, right boundary: B2).
-They are stored in a priority queue because when a new row or column is added in between the left and right boundaries (even concurrently), 
-the left and right boundaries should be updated by peeking priority queues. 
-For example, if the formula is SUM(A1:B2) and a new column is added between A and B, the new formula should be SUM(A1:C2). 
-To implement a priority queue, the implementation of \textcite{aissi2024priorityqueue} was used. 
+This class has several attributes, which are: \code{formula}, \code{cellId}, \code{position}, \code{formulaResult}, 
+\code{markedCells}, \code{operation}, \code{leftBoundaries}, and \code{rightBoundaries}.
+Attributes for left and right boundaries are used to store the leftmost and rightmost cell row and column names in a formula range 
+(e.g. \code{SUM(A1:B2)}, left boundary: \code{A1}, right boundary: \code{B2}).
+They are stored in a priority queue because when a new row or column is added in between the left and right boundaries (even concurrently),
+the left and right boundaries should be updated by peeking priority queues.
+For example, if the formula is \code{SUM(A1:B2)} and a new column is added between A and B, the new formula should be \code{SUM(A1:C2)}.
+To implement a priority queue, the implementation of \textcite{aissi2024priorityqueue} was used.
 
+There are functions in this class which are: \code{parser()}, which comes from the library itself, and \code{parserDriver()}
+which calls the \code{parser()} with \code{spreadsheetData} obtained in the Spreadsheet component.
 
-There are functions in this class which are: 'parser()', which comes from the library itself, and 'parserDriver()' 
-which calls the parser() with 'spreadsheetData' obtained in the Spreadsheet component. 
-
-
-This parserDriver() function returns the formula result and returns the IDs of the cells that have been marked 
+This \code{parserDriver()} function returns the formula result and returns the IDs of the cells that have been marked
 (or registered) while computing the formula result.
-
 
 \subsubsection{Spreadsheet Store}
 
-To retrieve the store globally, Zustand, which is a small, fast, and scalable state management solution \cite{zustand}, is used. 
+To retrieve the store globally, Zustand, which is a small, fast, and scalable state management solution~\cite{zustand}, is used.
 It is like Redux but was easier to implement.
 
-Normally, the direction for the data transfer is from the parent to the child. 
+Normally, the direction for the data transfer is from the parent to the child.
 However, it would not have been feasible to transfer all spreadsheet data from the Spreadsheet component to every Cell.
-The second solution requires spreadsheet data*num of total cells. 
+The second solution requires spreadsheet data~$\times$~num of total cells.
 With Zustand, there is a single spreadsheet used for formula calculations.
 
-'spreadSheetData' is the name of the object that contains all values in each cell and is a matrix of strings obtained from 'SpreadSheetStore.ts': 'returnSpreadSheet()'. 
-As mentioned in section 3.1 this function returns all spreadsheet data (optimization might be possible).
+\code{spreadSheetData} is the name of the object that contains all values in each cell and is a matrix of strings obtained from \code{SpreadSheetStore.ts}: \code{returnSpreadSheet()}.
+As mentioned in Section~\ref{sec:formula-information} this function returns all spreadsheet data (optimization might be possible).
 
-\subsubsection{SpreadSheet Component}
+\subsubsection{Spreadsheet Component}
 
-The SpreadSheet component provides a table by implementing the PrimeReact library's DataTable structure with the Yjs framework. 
-While the table's rows and columns are tracked via Yjs arrays (yRows, yColumns), 
-observers ensure that all additions and deletions are reflected in the local React state. 
-When a new row or column is created, the corresponding cells are automatically created in the shared map, 
-and deletion operations trigger both map cleanup and undo mechanisms. 
+The Spreadsheet component provides a table by implementing the PrimeReact library's DataTable structure with the Yjs framework.
+While the table's rows and columns are tracked via Yjs arrays (\code{yRows}, \code{yColumns}),
+observers ensure that all additions and deletions are reflected in the local React state.
+When a new row or column is created, the corresponding cells are automatically created in the shared map,
+and deletion operations trigger both map cleanup and undo mechanisms.
 This component also consists of other components, which are headers (ColumnHeader), cells (Cell), and buttons.
 
-\paragraph{handleFormula()}
+\paragraph{handleFormula()}\mbox{}\par
 
-\subsubsection{Cell Component}
+\subsubsection{Cell Component}\mbox{}\par
 
 \paragraph{handleFocusOut()}
 
-Formula cells register candidate cells in the 'markedCells[]' array when the formula is defined to compute the result. 
-Similarly, candidate cells store IDs of the formula cells in the 'formulaReferenceCells[]' array. 
-This is an array because there might be multiple formula cells registering the same cell. 
-These 2 arrays are kept in every Cell component and are defined in 'CellType'. 
-Arrays are optional, denoted with "?", so it is not a problem if they are undefined.
+Formula cells register candidate cells in the \code{markedCells[]} array when the formula is defined to compute the result.
+Similarly, candidate cells store IDs of the formula cells in the \code{formulaReferenceCells[]} array.
+This is an array because there might be multiple formula cells registering the same cell.
+These 2 arrays are kept in every Cell component and are defined in \code{CellType}.
+Arrays are optional, denoted with ``?'', so it is not a problem if they are undefined.
 
-After these operations, the 'handleFocusOut()' function in the Cell component is responsible for the formula recalculation. 
+After these operations, the \code{handleFocusOut()} function in the Cell component is responsible for the formula recalculation.
+
+\subsection{Formula Recalculation}
+
+Formula cells register candidate cells in the \code{markedCells[]} array when the formula is defined to compute the result.
+Similarly, candidate cells store IDs of the formula cells in the \code{formulaReferenceCells[]} array.
+This is an array because there might be multiple formula cells registering the same cell.
+The \code{markedCells[]} array is stored as an attribute in the Formula class, and the \code{formulaReferenceCells[]} array is stored in the Cell component.
+After these operations, the \code{handleFocusOut()} function in the Cell component is responsible for the formula recalculation.
 
 \subsection{Circular Reference Handling}
+\label{sec:circular-reference}
 
-A circular reference occurs when a formula refers directly back to its own. This creates an endless calculation loop. 
-For example, if cell A1 contains the formula SUM(A1+B1), then A1 references itself. 
+A circular reference occurs when a formula refers directly back to its own. This creates an endless calculation loop.
+For example, if cell \code{A1} contains the formula \code{SUM(A1+B1)}, then \code{A1} references itself.
 
-The implementation does not produce an endless loop in the definition of a formula range phase. 
+The implementation does not produce an endless loop in the definition of a formula range phase.
 Neither does formula recalculation because it does not use observers.
-Rather, it is being done via the `handleFocusOut()` function in the Cell component.
-Therefore, a formula is calculated via `handleFocusOut()` calls. 
-Even though there are no calculation infinite loops, when a user wants to increase a cell value by one 
-(if the cell is marked and the formula is SUM), as in a circular reference case, formula cells register themselves, 
-the existing result from the previous step, so it does not increase by one rather formula's previous result + 1. 
+Rather, it is being done via the \code{handleFocusOut()} function in the Cell component.
+Therefore, a formula is calculated via \code{handleFocusOut()} calls.
+Even though there are no calculation infinite loops, when a user wants to increase a cell value by one
+(if the cell is marked and the formula is SUM), as in a circular reference case, formula cells register themselves,
+the existing result from the previous step, so it does not increase by one rather formula's previous result $+\,1$.
 This produces a result that the user does not intend.
 
-To solve this, Microsoft Excel's approach is used. When it detects a circular reference, 
-the formula value is set to 0 and a popup message is displayed to the user as displayed in Figure~\ref{fig:circularrefsweetalert2}.
-This implementation uses a very basic approach with a simple loop.
+To solve this, Microsoft Excel's approach is used. When it detects a circular reference,
+the formula value is set to 0 and a popup message is displayed to the user as displayed in Fig.~\ref{fig:circularrefsweetalert2}.
 
-\begin{figure}[h]
-\includegraphics[width=0.5\textwidth, inner]{circularrefsweetalert2}
-\caption{Caption}
-\label{fig:figure2}
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/circularrefsweetalert2.png}
+    \caption{A popup displayed when a circular reference is detected.}
+    \label{fig:circularrefsweetalert2}
 \end{figure}
 
-\subsection{Benchmarking}
-
-\section{CSV Support}
+\section{Possible Future Work During Thesis}
+\label{sec:future}
 
 \printbibliography
-\end{document}
 
+\section{System Architecture}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{diagrams/formulasync-uml-class-diagram.jpg}
+    \caption{UML class diagram demonstrating the system architecture of FormulaSync.}
+    \label{fig:formulasync-uml-class-diagram}
+\end{figure*}
+
+The system architecture of FormulaSync is illustrated
+in Fig.~\ref{fig:formulasync-uml-class-diagram}.
+
+\FloatBarrier
+
+\section{Component Diagram}
+
+\section{Formula Representation}
+Class Diagram / Activity Diagram
+
+
+\section{Conflict Resolution Semantics}
+Sequence Diagrams
+
+
+\end{document}
