@@ -57,49 +57,46 @@
 \tableofcontents
 \newpage
 
+
 \section{General Information and Problem Definition}
 \label{sec:general}
-The initial objective was to develop a collaborative spreadsheet application, named as FormulaSync, 
+The initial objective was to develop a collaborative spreadsheet application, named FormulaSync, 
 that supports real-time collaboration and formula parsing similar to Microsoft Excel.
 
-The main challenge in developing a collaborative spreadsheet is maintaining a consistent data across 
+The main challenge in developing a collaborative spreadsheet is maintaining consistent data across 
 replicas while allowing users to modify the spreadsheet concurrently. 
-When this is combined with formula parsing, formula result recalculation existing frameworks might not be sufficient. 
+When this is combined with formula parsing and formula result recalculation, existing frameworks might not be sufficient. 
 
 Therefore, the objectives of this guided research are as follows:
 \begin{itemize}
     \item Implementing an end-user spreadsheet that provides real-time synchronization among multiple clients.
     \item Supporting formula parsing and evaluation for basic mathematical operations.
-    \item Handling conflicts caused from concurrent modifications.
-    \item Maintaining a single consistent spreadsheet among replicas in the presence
-    of formula dependencies.
-    \item In combination with the Master's thesis, the final goal is to develop and publish a npm package. 
+    \item Efficient synchronization of the defined formulas during updates over other replicas.
+    \item The goal is to develop and publish a library for the Node Package Manager (npm) platform, together with a Master's thesis. 
 \end{itemize}
 
-React.js and TypeScript are used to implement FormulaSync.
-TypeScript is chosen instead of JavaScript because it provides strict typing that simplifies code debugging.
+FormulaSync is implemented using React.js and TypeScript.
+TypeScript is preferred over JavaScript because it has strict typing, which can make code easier to debug and read. 
 Synchronization across multiple clients was achieved by Yjs, which is a JavaScript framework that uses Conflict-free Replicated Data Types (CRDTs)
 for storing shared data among multiple users~\cite{yjs}. Zustand is used for global React state management.
 Real-time updates are transmitted to the connected peers using a WebSocket layer, which is implemented by y-websocket.
 Most of the functionalities have been tested with unit tests.
 
-
 \subsection{TypeScript and JavaScript}
 \label{sec:typescript-and-javascript}
 For implementation, TypeScript was chosen over JavaScript because it is easier to debug and has gained popularity in recent years.
 
-JavaScript is an object-oriented, client-side, and interpreted programming language that is mostly used for web development.
-It is a client-side programming language because the JavaScript code is executed in the user's browser rather than on a server \cite{coursera_typescript_2026}.
-Interpreted means that JavaScript does not get compiled into machine code like C and C++. 
-This makes interpreted languages slower, but as they use 'Just-in-Time' JIT compilation (or dynamic compilation), this gives them a bit more speed \cite{freecodecamp_compiled_2020}.
+JavaScript is an object-oriented, client-side programming language since it is executed in the user's browser rather than on a server, 
+and an interpreted programming language (JavaScript does not get compiled into machine code like C and C++) 
+that is mostly used for the development of web applications \cite{coursera_typescript_2026}.
 
-In contrast to TypeScript, JavaScript does not require type definitions. 
+In contrast to TypeScript, JavaScript does not require defining types for variables. 
 This means the type of the variable is determined at runtime, which is called Dynamic Typing. 
 Dynamic Typing provides flexibility but makes code harder to debug and more error-prone. 
 
-On the other hand, TypeScript is an open-source, strongly typed and statically typed programming language developed by Microsoft \cite{coursera_typescript_2026}. 
+On the other hand, TypeScript is an open-source, strongly and statically typed programming language developed by Microsoft \cite{coursera_typescript_2026}. 
 This means TypeScript requires a compiler that parses the code, performs type checking, and produces JavaScript code.
-Compile time type checking makes code debugging easier.
+Compile-time type checking makes code debugging easier.
 Even though TypeScript runs slower than JavaScript, it simplifies large-scale application development \cite{coursera_typescript_2026}.
 
 
