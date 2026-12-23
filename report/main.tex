@@ -9,6 +9,7 @@
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \usepackage{hyperref}
 \usepackage{placeins}
+\usepackage{float}
 
 
 \addbibresource{references.bib}
@@ -224,7 +225,52 @@ Another open-source web spreadsheet is Luckysheet~\cite{luckysheet}.
 In contrast to the previously mentioned CRDT-based approaches, Luckysheet relies on a
 client-server architecture rather than CRDTs.
 
-\subsection{Univer}
+\subsection{Get Your Spreadsheets Under (Version) Control}
+\textcite{macedo_get_2019} addressed state coordination of collaborative spreadsheets differently from our research. 
+Rather than performing synchronization in real time, a branch based approach was implemented.
+Even though their approach was different, it might still be relevant to our research.
+
+\textcite{macedo_get_2019} implemented a spreadsheet version control system called SheetGit, which is added to the Microsoft Excel as an add-in.
+Similar to the Git version control system, SheetGit allows users to visualize the history of changes.
+The difference is that Git tracks source code changes, while SheetGit tracks changes in collaborative spreadsheets.
+
+The authors make two main contributions:
+\begin{itemize}
+    \item Delivering a visual version control system for spreadsheets.
+    \item Implementing an add-in for Microsoft Excel, SheetGit, to support version control for spreadsheets.
+\end{itemize}
+
+SheetGit is a 'Visual Studio Tools for Office (VSTO)' add-in which makes it usable in Microsoft Excel directly while Excel is running.
+It automatically commits changes, even creates branches when necessary, allows switching between different versions
+and visualizing the differences between versions. Even though version control systems have been introduced for spreadsheets, 
+such as Microsoft Excel's built-in version control system, Google Sheets' version history etc. they cannot perform version control when the user is offline \cite{macedo_get_2019}.
+To create a visual representation of the version history in a tree format, as demonstrated in Fig.~\ref{fig:sheetgit_taskpane}, 
+Gitgraph.js was used to create the version graph and Bitbucket to store different versions (also called commits) of the spreadsheet were used \cite{macedo_get_2019}. 
+On this version history tree, a user can click on a specific commit (a circle) to switch to that version of the spreadsheet.
+These commits have automatically generated commit messages that optionally describe the changes made as well.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{img/sheetgit_taskpane.png}
+    \caption{SheetGit's task pane displaying the version history
+    of a spreadsheet. Reproduced from \cite[Fig.~1]{macedo_get_2019}.}
+    \label{fig:sheetgit_taskpane}
+\end{figure}
+
+Another feature of SheetGit is to display differences between commits of a spreadsheet using a slider.
+As the user drags the slider between commits, the changes are shown.
+
+Each user working on the spreadsheet has a different branch to allow collaborative modifications. 
+As shown in Fig.~\ref{fig:sheetgit_taskpane}, every branch has a different color.
+It is also possible to merge branches with the main branch. 
+If there is a conflict between branches, SheetGit indicates the conflicting cells, and the user must resolve the conflict manually.
+
+\textcite{macedo_get_2019} performed an empirical analysis to evaluate the performance of their system. 
+It was concluded that SheetGit provides a faster way to complete merging tasks and 
+error correction via tree-based version history when compared to existing version control systems on spreadsheets. 
+
+Although SheetGit provides mechanisms for merging concurrent modifications and resolving conflicts, they did not discuss how
+formula dependencies are maintained during concurrent modifications such as row or column insertions and deletions or concurrently changing the formula.
 
 \subsection{TinyCld Calc}
 
