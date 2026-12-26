@@ -269,9 +269,62 @@ error correction via tree-based version history when compared to existing versio
 Although SheetGit provides mechanisms for merging concurrent modifications and resolving conflicts, they did not discuss how
 formula dependencies are maintained during concurrent modifications such as row or column insertions and deletions or concurrently changing the formula.
 
-\subsection{TinyCld Calc}
+\subsection{Anti-Freeze for Large and Complex Spreadsheets: Asynchronous Formula Computation} \cite{bendre_anti-freeze_2019}
 
-\subsection{Framacalc}
+\textcite{bendre_anti-freeze_2019}'s study is particularly relevant to our research because the authors developed a spreadsheet application by demonstrating formula 
+dependencies as a graph and asynchronous recalculation of the formula result during an update. 
+FormulaSync does not have a graph representation of formula dependencies or asynchronous recalculation, 
+but these can be considered as future work for performance improvements.
+
+\textcite{bendre_anti-freeze_2019} highlighted several challenges regarding Microsoft Excel during formula calculations, 
+where the application performs computations synchronously to preserve data consistency, causing the application to freeze. 
+To address this issue, the authors proposed an asynchronous formula computation framework which preserves both interactivity and data consistency. 
+During such computations, the cell value is blurred out, the calculation status is displayed,
+and providing results of some cells if the system can ensure their values are correct \cite{bendre_anti-freeze_2019}. 
+Formula dependencies were represented using graphs, which can become large; this may cause the application to freeze during the calculation
+because all formula dependencies need to be discovered.
+To prevent this, they introduced several approaches, which are \emph{Fast Dependency Identification}, \emph{Compressed Dependency Table (CDT)}, 
+\emph{on-the-fly scheduling} and \emph{Weighted Computation Scheduling} to reduce cell unavailability during formula calculations \cite{bendre_anti-freeze_2019}.
+
+The Fast Dependency Identification technique allows the spreadsheet to discover cells that are dependent on the updated cell, whose values are blurred out.
+The purpose of this approach was to perform this identification as quickly as possible to reduce the unavailability of corresponding cells \cite{bendre_anti-freeze_2019}.
+To fulfil this requirement, the authors compared two approaches: a naive graph traversal approach and a compressed dependency table approach. 
+In the naive approach, the authors represented cell dependencies with a dependency graph using the adjacency list representation.
+However, traversing the full dependency graph to discover dependencies is inefficient. Thus, the Compressed Dependency Table approach was proposed.
+The CDT approach adds a table called 'dependency table' storing key-value pairs of cells and their dependents, which allows faster identification of dependent cells. 
+To reduce the overall size of this table, a compression technique was applied, which they called CDT, which allows dependency identification in O(1) time \cite{bendre_anti-freeze_2019}. 
+In this table, as illustrated in Figure \ref{fig:compressed_dependency_table}, dependents were represented as ranges rather than keeping the name of every cell.
+Even though this approach can cause false positives (e.g., for A2: B3, C2, C3), it does not compromise the consistency property but causes redundant unavailabilities.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{img/compressed_dependency_table.png}
+    \caption{Compressed dependency table.
+    Reproduced from \cite[Fig.~7]{bendre_anti-freeze_2019}.}
+    \label{fig:compressed_dependency_table}
+\end{figure}
+
+The compression algorithm relies on a greedy heuristic which combines ranges that might cause fewer false positives and no false negatives. 
+
+The proposed scheduling algorithm allows the spreadsheet to prioritize formula evaluations based on their estimated 
+computation time while adhering to directed graph constraints where dependencies of the corresponding cell have to be calculated before the current one \cite{bendre_anti-freeze_2019}.
+With this approach, the authors aimed to display low-cost cells before the computationally expensive formulas to reduce the unavailability time.
+The algorithm is on-the-fly because the scheduling algorithm itself could be computationally expensive 
+if the dependency graph is large and all nodes must be traversed.
+Instead, an approximate cost is determined by the number of direct precedent cells of the current cell. 
+
+The proposed scheduling algorithm also complies with cell weights \cite{bendre_anti-freeze_2019}. 
+Each cell is assigned a weight depending on whether it is inside the 'viewport' that is currently visible to the user.
+Thus, cells that are inside or close to the viewport are prioritized and computed earlier. The authors named this approach Weighted Computation Scheduling.
+
+Their \emph{Dataspread} system is worth describing because it employs approaches that we could potentially use in our future work.
+Dataspread uses main-memory and disk-memory together for scalability \cite{bendre_anti-freeze_2019}.
+To support a large number of cells, the authors used PostgreSQL as a backend database to benefit from its paging mechanism.
+It was mentioned that the proposed scheduling algorithm in DataSpread is implemented in Java. 
+The frontend was implemented with React.
+
+To conclude, \textcite{bendre_anti-freeze_2019} reduced the unavailability rate of cells by up to 75\% on a spreadsheet by allowing asynchronous computations and 
+partially displaying cells using a Compressed Dependency Table, two-tier memory model, and on-the-fly scheduling techniques.
 
 
 \section{Representing Spreadsheet Data in Yjs}
