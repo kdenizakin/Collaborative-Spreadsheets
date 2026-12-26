@@ -169,58 +169,52 @@ Therefore, in order to handle this issue, they created a new CRDT called \code{R
 They didn't introduce formula support in their implementation.
 
 \subsection{Conflict-free Replicated Spread Sheets}
-\textcite{sypytkowski2023crdttables} proposed an implementation of a collaborative spreadsheet named as ``Conflict-free Replicated Spread Sheets''.
+\textcite{sypytkowski2023crdttables} proposed an implementation of a collaborative spreadsheet \emph{Conflict-free Replicated Spread Sheets}.
+This implementation is particularly relevant to our research because it demonstrates how a collaborative spreadsheet can be implemented
+without relying on an existing CRDT framework such as Yjs, and understanding the underlying mechanisms of CRDTs can be useful.
 
-In his implementation, in comparison to our approach, he didn't use Yjs framework. Instead, he implemented the spreadsheet using
-standard arrays and LSeq data structure.
+The spreadsheet data was stored in a single table. This table was constructed as an array of rows, and each row was an array of cells.
+Each cell carries last-writer-wins semantics with a companion \code{versions} table containing timestamps of each cell.
 
-He stored spreadsheet data in a single table. This table was constructed as an array of rows, and each row was an array of cells.
-Each cell carries last-writer-wins semantics. To do this, there is companion \code{versions} table containing timestamps for each cell.
-
-In order to keep track of the order of rows and columns,
-he used LSeq data structure because using a standard array structure does not provide a way to maintain the order of elements in a collaborative environment.
+To maintain the ordering of rows and columns, the \emph{LSeq} data structure was used because 
+using a standard array structure does not provide a way to maintain the ordering of elements in a collaborative environment.
 For example, with a standard array, if two users concurrently insert elements at the same index, the order of these elements will be lost.
-The idea behind of LSeq is ``Fractional Indexing''. Fractional Indexing is an approach which assigns IDs to each of its elements.
-When a new element is inserted between two elements, the real-number averages of the two elements should be calculated for the new element's ID.
-With this way, eventual consistency is guaranteed in every replica and there is no need to shift remaining elements.
-In the implementation of \textcite{sypytkowski2023crdttables}, these IDs are a combination of sequence of bytes (e.g. \code{byte[]}) and the ID of the replica.
-These sequences are used to order elements with lexical ordering.
-When a new element is inserted, it is assigned a new ID that is lexically between the IDs of its neighbors.
-For example, if there are 2 elements with IDs \code{a} and \code{b}, a new element would be assigned an ID that is lexically between \code{a} and \code{b} (e.g. \code{ab}).
+The idea behind LSeq is \emph{Fractional Indexing} \cite{sypytkowski2023crdttables}. 
+Fractional indexing assigns IDs to each of its elements allowing replicas to determine the ordering of elements.
+When a new element is inserted, it is assigned to a new ID that is lexicographically between the IDs of its neighbors for ordering.
+For example, if there are two elements with IDs \code{a} and \code{b}, 
+a new element would be assigned an ID that is lexicographically between \code{a} and \code{b} (e.g., \code{ab}).
 
-His implementation consists of 4 main operations:
+Conflict-free Replicated Spread Sheets consists of four main operations:
 \begin{itemize}
-    \item \emph{Insertion of columns/rows.} Each insertion operation assigns a timestamp to each cell which is called as ``version timestamp''.
-    \item \emph{Update:} What is interesting about this operation is that
-    it expands the table if the user tries to update a window
-    that is out of the current table's bounds.
-    This approach prevents the loss of updates;
-    otherwise, if the table does not expand to apply updates,
-    and if a table updated by one user is larger than the one belong to the other user,
+    \item \emph{Insertion of columns/rows:} Each insertion operation assigns a single timestamp to affected cells, which is called a \emph{version timestamp}.
+    
+    \item \emph{Update:} An update operation expands the table if the user tries to update a window that is out of the current table's bounds.
+    This approach prevents the loss of updates; otherwise, if the table does not expand to apply updates,
+    and if a table updated by one user is larger than the one from the other user,
     updates falling outside the dimensions of the smaller table would be lost.
-    Each update operation assigns a timestamp to each cell which is called as ``version timestamp''.
-    \item \emph{Delete:} Each delete operation has a timestamp as well. Before any deletion of a column/row, all cells on to be deleted row/column are iterated
-    and the ``version timestamp'' of a cell is compared with the deletion timestamp.
-    If the version timestamp is greater than the deletion timestamp, it means there is a concurrent update operation of a cell.
-    In this case, deletion is not performed.
-    If that's not the case the cell value is set to null.
-    If the column/row has only null values left, then it is deleted from the table.
-    \item \emph{Selection:} To select a window of cells. This operation consists of a set of applications such as formula ranges (e.g. \code{SUM(A1:B2)}),
-    applying a set of formatting attributes to multiple cells, merging cells and preventing displayed content to be changed unexpectedly
-    when there is a copy/paste operation from another user. As he mentioned, this operation comes with a problem of concurrent row/column addition or deletion.
-    For example, if a user selects a range of cells (e.g. \code{SUM(A1:B2)}) and another user deletes a column/row in that range, the range will differ from our initial selection.
-    To address this issue, he proposed a solution that is based on the idea of logical indexing. Two opposite points of the intended selection are represented as
-    logical indexes. These indexes are again implemented with LSeq data structure.
+    Each update operation, similar to the insertion, assigns a version timestamp to each cell.
+    
+    \item \emph{Delete:} Each delete operation has a timestamp as well. Before any deletion of a column or a row, 
+    all cells on the corresponding row or column are iterated over and the version timestamp of a cell is compared with the deletion timestamp.
+    If the version timestamp of a cell is lower than the deletion timestamp, its content is set to null.
+    Otherwise, its content is preserved. The row or column is removed if all of its cells are null after this operation \cite{sypytkowski2023crdttables}.
+    
+    \item \emph{Selection:} This operation is for selecting a window of cells and consists of a set of applications such as formula ranges (e.g. \code{SUM(A1:B2)}),
+    applying a set of formatting attributes to multiple cells, merging cells and preventing displayed content from being changed unexpectedly
+    when there is a copy/paste operation from another user. 
+    As \textcite{sypytkowski2023crdttables} mentioned, this operation comes with a problem of concurrent row/column addition or deletion.
+    For example, if a user selects a range of cells (e.g. \code{SUM(A1:B2)}) and another user deletes a column/row in that range,
+    the range will differ from the initial selection.
+    To address this issue, \emph{logical indexing} solution was proposed. 
+    Two opposite points of the intended selection are represented as logical indexes. 
+    These indexes were also implemented with the LSeq data structure.
 \end{itemize}
 
-In his blog, \textcite{sypytkowski2023crdttables} mentioned some optimizations as well. Such as ``Indexing Selections'' using R-Trees for selections
-in order to listen to changes in the selected cells and recalculate formulas accordingly. However, he didn't implement this feature, and later he mentioned that
-benefits are negligible compared to the brute-force selection of cells.
+The implementation by \textcite{sypytkowski2023crdttables} is relevant to our research because maintaining formula ranges during concurrent modifications of columns
+or rows is a challenge by both implementations. 
+Additionally, \textcite{sypytkowski2023crdttables} did not implement formula recalculation which is implemented in FormulaSync.
 
-\subsection{Luckysheet}
-Another open-source web spreadsheet is Luckysheet~\cite{luckysheet}.
-In contrast to the previously mentioned CRDT-based approaches, Luckysheet relies on a
-client-server architecture rather than CRDTs.
 
 \subsection{Get Your Spreadsheets Under (Version) Control}
 \textcite{macedo_get_2019} addressed state coordination of collaborative spreadsheets differently from our research. 
