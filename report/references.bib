@@ -26,6 +26,13 @@
   note         = {Accessed: 2026-08-23}
 }
 
+@online{yjs_ywebsocket,
+    author  = {{Yjs}},
+    title   = {{y-websocket}},
+    url     = {https://docs.yjs.dev/ecosystem/connection-provider/y-websocket},
+    urldate = {2026-12-26}
+}
+
 @misc{fastformula,
   author       = {Lyu, Lumen},
   title        = {fast-formula-parser},
@@ -78,11 +85,9 @@
 }
 
 @online{sypytkowski2023crdttables,
-  author       = {Bartosz Sypytkowski},
+  author       = {Sypytkowski, Bartosz},
   title        = {Conflict-free Replicated Spread Sheets},
-  year         = {2023},
-  month        = {10},
-  day          = {5},
+  date         = {2023-10-05},
   url          = {https://www.bartoszsypytkowski.com/crdt-tables/},
   urldate      = {2026-09-29}
 }
@@ -157,4 +162,43 @@
     url = {https://pages.up.pt/~up535006/downloads/CIBSE19a.pdf},
     langid = {english}
 }
+
+@inproceedings{bendre_anti-freeze_2019,
+	location = {Amsterdam Netherlands},
+	title = {Anti-Freeze for Large and Complex Spreadsheets: Asynchronous Formula Computation},
+	isbn = {978-1-4503-5643-5},
+	url = {https://dl.acm.org/doi/10.1145/3299869.3319876},
+	doi = {10.1145/3299869.3319876},
+	shorttitle = {Anti-Freeze for Large and Complex Spreadsheets},
+	abstract = {Spreadsheet systems enable users to store and analyze data in an intuitive and flexible interface. Yet the scale of data being analyzed often leads to spreadsheets hanging and freezing on small changes. We propose a new asynchronous formula computation framework: instead of freezing the interface we return control to users quickly to ensure interactivity, while computing the formulae in the background. To ensure consistency, we indicate formulae being computed in the background via visual cues on the spreadsheet. Our asynchronous computation framework introduces two novel challenges: (a) How do we identify dependencies for a given change in a bounded time? (b) How do we schedule computation to maximize the number of spreadsheet cells available to the user over time? We bound the dependency identification time by compressing the formula dependency graph lossily, a problem we show to be {NP}-Hard. A compressed dependency table enables us to quickly identify the spreadsheet cells that need recomputation and indicate them as such to users. Finding an optimal computation schedule to maximize cell availability is also {NP}-Hard, and even merely obtaining a schedule can be expensive—we propose an on-the-fly scheduling technique to address this. We have incorporated asynchronous computation in {DataSpread}, a scalable spreadsheet system targeted at operating on arbitrarily large datasets on a spreadsheet frontend.},
+	eventtitle = {{SIGMOD}/{PODS} '19: International Conference on Management of Data},
+	pages = {1277--1294},
+	booktitle = {Proceedings of the 2019 International Conference on Management of Data},
+	publisher = {{ACM}},
+	author = {Bendre, Mangesh and Wattanawaroon, Tana and Mack, Kelly and Chang, Kevin and Parameswaran, Aditya},
+	urldate = {2026-12-24},
+	date = {2019-06-25},
+	langid = {english},
+	file = {PDF:C\:\\Users\\deniz\\Zotero\\storage\\PMW9J6RN\\Bendre et al. - 2019 - Anti-Freeze for Large and Complex Spreadsheets Asynchronous Formula Computation.pdf:application/pdf},
+}
+
+@inproceedings{tang_efficient_2023,
+	location = {Anaheim, {CA}, {USA}},
+	title = {Efficient and Compact Spreadsheet Formula Graphs},
+	rights = {https://doi.org/10.15223/policy-029},
+	isbn = {979-8-3503-2227-9},
+	url = {https://ieeexplore.ieee.org/document/10184891/},
+	doi = {10.1109/ICDE55515.2023.00202},
+	abstract = {Spreadsheets are one of the most popular data analysis tools, wherein users can express computation as formulae alongside data. The ensuing dependencies are tracked as formula graphs. Efﬁciently querying and maintaining these formula graphs is critical for interactivity across multiple settings. Unfortunately, formula graphs are often large and complex such that querying and maintaining them is time-consuming, reducing interactivity. We propose {TACO}, a framework for efﬁciently compressing formula graphs, thereby reducing the time for querying and maintenance. The efﬁciency of {TACO} stems from a key spreadsheet property: tabular locality, which means that cells close to each other are likely to have similar formula structures. We leverage four such tabular locality-based patterns, and develop algorithms for compressing formula graphs using these patterns, directly querying the compressed graph without decompression, and incrementally maintaining the graph during updates. We integrate {TACO} into an open-source spreadsheet system and show that {TACO} can signiﬁcantly reduce formula graph sizes. For querying formula graphs, the speedups of {TACO} over a baseline implemented in our framework and a commercial spreadsheet system are up to 34,972× and 632×, respectively.},
+	eventtitle = {2023 {IEEE} 39th International Conference on Data Engineering ({ICDE})},
+	pages = {2634--2646},
+	booktitle = {2023 {IEEE} 39th International Conference on Data Engineering ({ICDE})},
+	publisher = {{IEEE}},
+	author = {Tang, Dixin and Chen, Fanchao and De Leon, Christopher and Wattanawaroon, Tana and Yun, Jeaseok and Seshadri, Srinivasan and Parameswaran, Aditya G.},
+	urldate = {2026-12-23},
+	date = {2023-04},
+	langid = {english},
+	file = {PDF:C\:\\Users\\deniz\\Zotero\\storage\\6VIVXIP5\\Tang et al. - 2023 - Efficient and Compact Spreadsheet Formula Graphs.pdf:application/pdf},
+}
+
 
