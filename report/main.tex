@@ -100,21 +100,15 @@ Compile-time type checking makes code debugging easier.
 Even though TypeScript runs slower than JavaScript, it simplifies large-scale application development \cite{coursera_typescript_2026}.
 
 
-\subsection{CRDTs Overview}
+\subsection{Yjs Framework Overview}
+\label{sec:yjs-overview}
 FormulaSync uses the Yjs framework and is built on CRDT data types. 
 For this reason, it is beneficial to provide some background information.
 
 According to \textcite{preguica_conflict-free_2018}, Conflict-Free Replicated Data Types CRDTs are special data types that have an interface. 
 When communicating through this interface, replicas eventually converge to the same state when there is concurrency between their operations.
 Concurrency occurs when it is not possible to order events (e.g. two clients executing operations while they are offline).
-This situation is illustrated with a disconnect button in this research.
-
-
-CRDTs allow replicas to diverge temporarily; however, they eventually converge to the same state \cite{ preguica_conflict-free_2018}.
-
-
-\subsection{Yjs Framework Overview}
-\label{sec:yjs-overview}
+This situation is illustrated with a disconnect button in FormulaSync.
 
 
 \section{Related Work}
@@ -129,30 +123,30 @@ to make comparisons in terms of their conflict resolution semantics for offline/
 and whether they are suitable for a spreadsheet implementation in terms of performance.
 
 The main problem addressed in their study was the concurrent modification of a cell and the removal of its corresponding row or column 
-(e.g. offline clients make modifications concurrently). 
+(e.g., offline clients make modifications concurrently). 
 Several conflict resolution strategies for this situation were pointed out: 
 Remove-wins where the cell modification is lost, Remove-reset where only the modified cell on a row/column
 is preserved other content is deleted, and Update-wins where the removal operation is undone.
 They focused on a data structure that adheres to the Update-wins semantics.
 
-The corresponding data structure is called as Fixed Elements (Remove-keep) was formulated that prevents data loss when a user modifies a cell and, 
+The corresponding data structure is called as Fixed Elements (Remove-keep), was formulated to prevent data loss when a user modifies a cell and, 
 at the same time, another user deletes the corresponding column or row.
 To implement Fixed Elements, two \code{Y.Array} (to keep track of the order of row and column IDs), 
 a \code{Y.Map} (to associate row and column IDs with cell contents) and two Keep \code{Y.Map} for columns and rows were used.
 The idea was to store the Keep IDs in these maps when there is a positive update on a cell.
-If there is a removal operation concurrent to the positive update, these maps are iterated to undo the removal operation.
-\code{Y.UndoManager} was used to implement the undo operation which is also the case for our research.
+If there is a removal operation concurrent with the positive update, these maps are iterated over to undo the removal operation.
+\code{Y.UndoManager} was used to implement the undo operation, which is also the case for our research.
 
 In conclusion, \textcite{yanakieva_study_2023} pointed out a conflict resolution strategy by extending Array/Sequence CRDT,
-the reactive formula parsing feature, column and row reordering, cell copy/pasting have not been added which is mentioned as future work.
+the reactive formula parsing feature, column and row reordering, and cell copy/pasting have not been added, which is mentioned as future work.
 
 \subsection{AegisSheet: A Compositional CRDT for Collaborative Spreadsheets}
 Another relevant work is AegisSheet, which uses a composition of CRDTs for collaborative spreadsheets.
 It was implemented by \textcite{pfeil2026aegissheet}. Their implementation involves conflict resolution for:
 
 \begin{itemize}
-    \item Concurrent cell edit and column/row deletion as similar to the approach used in the work of \textcite{yanakieva_study_2023},
-    \item concurrent cell edits by using Multi-Value CRDTs (allowing user to select the desired value),
+    \item Concurrent cell edit and column/row deletion similar to the approach used in the work of \textcite{yanakieva_study_2023},
+    \item concurrent cell edits by using Multi-Value CRDTs (allowing the user to select the desired value),
     \item concurrent cell edit and column move,
     \item concurrent range creation and column deletion.
 \end{itemize}
@@ -167,6 +161,7 @@ when moving elements concurrently because move operation requires to delete an e
 Therefore, in order to handle this issue, they created a new CRDT called \code{ReplicatedUniqueList}.
 
 They didn't introduce formula support in their implementation.
+
 
 \subsection{Conflict-free Replicated Spread Sheets}
 \textcite{sypytkowski2023crdttables} proposed an implementation of a collaborative spreadsheet \emph{Conflict-free Replicated Spread Sheets}.
@@ -222,7 +217,7 @@ Rather than performing synchronization in real time, a branch based approach was
 Even though their approach was different, it might still be relevant to our research.
 
 \textcite{macedo_get_2019} implemented a spreadsheet version control system called SheetGit, which is added to the Microsoft Excel as an add-in.
-Similar to the Git version control system, SheetGit allows users to visualize the history of changes.
+Similar to the Git version control system, \emph{SheetGit} allows users to visualize the history of changes.
 The difference is that Git tracks source code changes, while SheetGit tracks changes in collaborative spreadsheets.
 
 The authors make two main contributions:
@@ -231,7 +226,7 @@ The authors make two main contributions:
     \item Implementing an add-in for Microsoft Excel, SheetGit, to support version control for spreadsheets.
 \end{itemize}
 
-SheetGit is a 'Visual Studio Tools for Office (VSTO)' add-in which makes it usable in Microsoft Excel directly while Excel is running.
+SheetGit is a Visual Studio Tools for Office add-in which makes it usable in Microsoft Excel directly while Excel is running.
 It automatically commits changes, even creates branches when necessary, allows switching between different versions
 and visualizing the differences between versions. Even though version control systems have been introduced for spreadsheets, 
 such as Microsoft Excel's built-in version control system, Google Sheets' version history etc. they cannot perform version control when the user is offline \cite{macedo_get_2019}.
@@ -320,22 +315,27 @@ The frontend was implemented with React.
 To conclude, \textcite{bendre_anti-freeze_2019} reduced the unavailability rate of cells by up to 75\% on a spreadsheet by allowing asynchronous computations and 
 partially displaying cells using a Compressed Dependency Table, two-tier memory model, and on-the-fly scheduling techniques.
 
+%\subsection{Efficient and Compact Spreadsheet Formula Graphs} \cite{tang_efficient_2023}
+
+%\subsection{TinyCld Calc}
+
+%\subsection{Framacalc}
 
 \section{Representing Spreadsheet Data in Yjs}
 \label{sec:representation-spreadsheet}
 Representing spreadsheet in a collaborative environment was quite straightforward.
 Yjs framework was very useful because it abstracts all the network broadcasting messages,
-CRDT implementations, merging updates with CRDTs, and even WebSocket connections.
+CRDT implementations, merging updates with CRDTs, and even WebSocket connections \cite{yjs,yjs_ywebsocket}.
 Therefore, none of these aspects are needed to be reimplemented.
-However, using this framework with React's state management was the hardest part
-because Yjs only solves synchronization between other clients not how the client's screen is updated
-and how does the data is displayed.
+However, using this framework with React's state management was the hardest part because Yjs only solves synchronization between other clients 
+not how the client's screen is updated and how does the data is displayed.
 In relevant sections this will be explained further.
 
-The implementation uses 2 arrays and a map. These arrays store cell IDs and are crucial to display them on the table with respect to the order. 
+The implementation uses two \code{Y.Array} instances, \code{yRows} and \code{yColumns}, and a \code{Y.Map} instance, \code{yMap}. 
+The two arrays store row and column identifiers, and determine the order in which rows and columns are displayed in the spreadsheet.
 The map is used to store the content of the cells. 
-This means there is no global grid, which might cause bottlenecks during adding/removing columns/rows so, 
-instead of storing the entire table as a matrix, the sheet is stored into separate structures.
+This means there is no global grid, which might cause bottlenecks during adding/removing columns/rows. 
+Thus, instead of storing the entire table as a matrix, the sheet is stored into separate structures.
 
 \subsection{Spreadsheet Component}
 
@@ -360,8 +360,7 @@ An observer function inside \code{useEffect} bridges this gap. When a user adds 
 
 \subsection{Cell Component}
 To keep values of each cell, YMap structure was used. 
-It's a CRDT-based key-value (Yjs provided abstraction for CRDTs as mentioned)
-pair where IDs are defined as:
+It's a CRDT-based key-value pair where IDs are defined as:
 \begin{lstlisting}[style=typescript]
 let cellId: string = `${col.id},${row.id}`;
 \end{lstlisting}
@@ -378,7 +377,7 @@ The idea behind it is to store updates that are concurrent to each other (e.g., 
 That's the reason why YMap entries have arrays as their values.
 Later \code{appendConcurrentUpdates()} is called to do string concatenation (merging concurrent updates).
 
-\subsection{YColKeep \& YRowKeep (SpreadSheet.tsx)}
+\subsection{YColKeep \& YRowKeep Arrays}
 
 With the standard Yjs, data was lost when a user modified a cell and, at the same time,
 another user deleted the corresponding column or row.
@@ -486,6 +485,7 @@ Arrays are optional, denoted with ``?'', so it is not a problem if they are unde
 After these operations, the \code{handleFocusOut()} function in the Cell component is responsible for the formula recalculation.
 
 \subsection{Formula Recalculation}
+%Recall that to ensure consistency, we must recalculate all the dependent cells on a cell update.
 
 Formula cells register candidate cells in the \code{markedCells[]} array when the formula is defined to compute the result.
 Similarly, candidate cells store IDs of the formula cells in the \code{formulaReferenceCells[]} array.
