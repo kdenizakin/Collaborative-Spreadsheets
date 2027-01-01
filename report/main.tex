@@ -560,8 +560,43 @@ the formula value is set to 0 and a popup message is displayed to the user as di
     \label{fig:circularrefsweetalert2}
 \end{figure}
 
-\section{Possible Future Work During Thesis}
-\label{sec:future}
+\section{Future Work}
+\label{sec:future-work}
+We plan to extend FormulaSync's functionality and improve its performance as part of a Master's Thesis.
+
+\subsection{Software Outputs}
+\label{sec:software-outputs}
+We plan to publish FormulaSync as a npm package and demonstrate it on a website.
+This website may also consist of implementations that are inspired by \textcite{bendre_anti-freeze_2019}, 
+such as a backend using PostgreSQL for its paging mechanism (two-tier memory model and on-demand data fetching), 
+implementation of their on-the-fly scheduling algorithm in Java to reduce the unavailability rate of cells.
+
+\subsection{Feature Proposals}
+These features are drawn from the literature as future work/implementations in papers reviewed in Section~\ref{sec:related-work}.
+
+One valuable feature of FormulaSync would be representing formulas with graphs and the implementation of 
+asynchronous formula computations inspired by the work of \textcite{bendre_anti-freeze_2019}. 
+This feature should selectively blur cells and display the set of cells when the computation over them is finished.
+
+Furthermore, column/row move operations and the undo operation might be supported by using the work of \textcite{pfeil2026aegissheet}; implementing
+cell merging while investigating its effects on formula dependencies/ranges and concurrent cell modifications would be promising.
+
+From another perspective, better formula range implementations that stay consistent in a collaborative environment, such as 
+logical indexing and range markers inspired by \textcite{sypytkowski2023crdttables, pfeil2026aegissheet} can be implemented.
+
+Additionally, implementation of collaborative text formatting/highlighting as mentioned by \textcite{yanakieva_study_2023},
+a version history similar to the Git system (inspired by the work of \textcite{macedo_get_2019}), and 
+a user awareness feature which displays user activities in real time would be valuable.
+
+\subsection{Performance Improvements}
+We may also improve FormulaSync's performance during a Master's Thesis.
+Prioritizing computations on cells that are currently in the user's viewport,
+representing formula dependencies with a Compressed Dependency Table, and
+implementation of an on-the-fly scheduling algorithm (as mentioned in \ref{sec:software-outputs}). 
+These improvements are inspired by \textcite{bendre_anti-freeze_2019}'s study.
+
+Garbage collection of Yjs's metadata to reduce its memory consumption using a consensus algorithm 
+and implementing different spreadsheet representations such as a tree-based representation \cite{yanakieva_study_2023} are my other suggestions.
 
 \printbibliography
 \newpage
