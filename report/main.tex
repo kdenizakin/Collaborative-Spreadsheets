@@ -129,55 +129,77 @@ For example, add-wins semantics on a set enforces applying the add operation whe
 
 
 \section{Related Work}
-\label{sec:related}
+\label{sec:related-work}
 
 \subsection{Semantics for CRDT-based Collaborative Spreadsheets}
-Our research builds upon \textcite{yanakieva_study_2023}'s study.
+Our research builds on \textcite{yanakieva_study_2023}'s study.
 
 \textcite{yanakieva_study_2023} implemented a collaborative spreadsheet using JavaScript and Yjs.
-They compared several approaches to construct data structures using combinations of existing replicated data types provided by the Yjs framework 
-to make comparisons in terms of their conflict resolution semantics for offline/concurrent operations
+They constructed several data structures using combinations of existing replicated data types provided by the Yjs framework. 
+Then, they were compared in terms of their conflict resolution semantics for concurrent operations
 and whether they are suitable for a spreadsheet implementation in terms of performance.
 
-The main problem addressed in their study was the concurrent modification of a cell and the removal of its corresponding row or column 
-(e.g., offline clients make modifications concurrently). 
-Several conflict resolution strategies for this situation were pointed out: 
-Remove-wins where the cell modification is lost, Remove-reset where only the modified cell on a row/column
-is preserved other content is deleted, and Update-wins where the removal operation is undone.
-They focused on a data structure that adheres to the Update-wins semantics.
+The main issue addressed in their study was the concurrent modification of a cell and the removal of its corresponding row or column (e.g., offline clients make modifications concurrently). 
+Several conflict resolution strategies for this situation were discussed: 
+Remove-wins where the cell modification is lost completely, Remove-reset where only the modified cell on a row/column is preserved and other content is deleted, and Update-wins where the removal operation is undone.
+They focused on a data structure that carries the Update-wins semantics.
 
-The corresponding data structure is called as Fixed Elements (Remove-keep), was formulated to prevent data loss when a user modifies a cell and, 
-at the same time, another user deletes the corresponding column or row.
-To implement Fixed Elements, two \code{Y.Array} (to keep track of the order of row and column IDs), 
-a \code{Y.Map} (to associate row and column IDs with cell contents) and two Keep \code{Y.Map} for columns and rows were used.
-The idea was to store the Keep IDs in these maps when there is a positive update on a cell.
-If there is a removal operation concurrent with the positive update, these maps are iterated over to undo the removal operation.
-\code{Y.UndoManager} was used to implement the undo operation, which is also the case for our research.
+The corresponding data structure is called \emph{Fixed Elements (Remove-keep)}, which prevents data loss when a user modifies a cell and 
+another user deletes the corresponding column or row concurrently \cite{yanakieva_study_2023}.
+To implement Fixed Elements, they used two \code{Y.Array} (to keep track of the order of row and column IDs), 
+a \code{Y.Map} (to associate row and column IDs with cell contents) and two keep \code{Y.Map}s for columns and rows.
+The idea was to store keep IDs in these maps when there is a positive update on a cell.
+If there is a removal operation concurrent with a positive update, these maps are iterated over to undo the removal operation.
 
-In conclusion, \textcite{yanakieva_study_2023} pointed out a conflict resolution strategy by extending Array/Sequence CRDT,
-the reactive formula parsing feature, column and row reordering, and cell copy/pasting have not been added, which is mentioned as future work.
+In conclusion, \textcite{yanakieva_study_2023} proposed a conflict resolution strategy by extending Array/Sequence CRDT.
+However, the reactive formula parsing feature, column/row reordering, and cell copy/pasting have not been implemented and are mentioned as future work.
+We already implemented formula parsing in FormulaSync, and as mentioned in section \ref{sec:future-work}, we planned to work on their remaining suggestions.
 
 \subsection{AegisSheet: A Compositional CRDT for Collaborative Spreadsheets}
-Another relevant work is AegisSheet, which uses a composition of CRDTs for collaborative spreadsheets.
-It was implemented by \textcite{pfeil2026aegissheet}. Their implementation involves conflict resolution for:
 
+The study by \textcite{pfeil2026aegissheet} is relevant to FormulaSync because it addresses additional operations such as moving columns or rows and 
+undo operation that go beyond \textcite{yanakieva_study_2023}'s study. 
+Furthermore, reviewing this article is beneficial because these operations could be added to FormulaSync in the future.
+
+The authors analyzed conflict resolution strategies of Google Sheets and Notion and observed that concurrent operations might cause nondeterministic results.
+To deal with these, they proposed several conflict resolution strategies. Conflicts caused by:
 \begin{itemize}
-    \item Concurrent cell edit and column/row deletion similar to the approach used in the work of \textcite{yanakieva_study_2023},
-    \item concurrent cell edits by using Multi-Value CRDTs (allowing the user to select the desired value),
-    \item concurrent cell edit and column move,
-    \item concurrent range creation and column deletion.
+    \item concurrent cell edit and column/row deletion was solved by using \emph{Update-wins} semantics similar to \textcite{yanakieva_study_2023}'s study,
+    \item concurrent cell edit was solved by using \emph{Multi-Value Register} (allowing the user to select the desired value from the GUI),
+    \item concurrent cell edit and column move was solved by their \emph{ReplicatedUniqueList} CRDT,
+    \item concurrent range creation and column/row deletion was solved by using a map for the formula range markers.
 \end{itemize}
 
-In their implementation, rows and columns were stored using identifiers and
-cell content was stored in a map with keys following orders of row/column ID pairs.
-In this form, it carries similarities to the previous study as well as to our own study.
+In their implementation, similar to FormulaSync and \textcite{yanakieva_study_2023}'s study, rows and columns were stored using IDs 
+and cell contents were stored in a map with keys constructed by row/column ID pairs.
 
-Their implementation also supports moving columns/rows and an undo feature (which are not implemented in our research).
-As demonstrated by \textcite{kleppmann2020moving}, standard list CRDTs encounter duplicate elements
-when moving elements concurrently because move operation requires to delete an element from one position and insert it into another.
-Therefore, in order to handle this issue, they created a new CRDT called \code{ReplicatedUniqueList}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{img/merge_aegissheet.png}
+    \caption{The representation of the ReplicatedUniqueList data structure.
+    Reproduced from \cite[Fig.~2]{pfeil2026aegissheet}.}
+    \label{fig:merge_aegissheet}
+\end{figure}
 
-They didn't introduce formula support in their implementation.
+Move operations were supported by developing a list CRDT called \emph{ReplicatedUniqueList} 
+because list structures may introduce duplicate elements during concurrent move operations \cite{kleppmann_moving_2020}. 
+The Replicated Unique List, as demonstrated in Figure \ref{fig:merge_aegissheet}, assigns each operation that created the corresponding element an element ID, 
+a tuple with two integers (positional and content-wise precedence), and a timestamp.
+During a column/row move and cell update conflict, the merge operation compares positional and content-wise precedences to determine the final position and the cell content. 
+For example, the move operation has a positional precedence of 2 and the update operation has a positional precedence of 1, 
+as the move operation has higher positional precedence the new position of the corresponding column/row is determined by this move operation.
+Similarly, the cell content is determined by the update operation because the update operation has higher content-wise precedence than the move operation (2>0).
+Timestamps determine the most recent operation between multiple same operations, which corresponds to last-writer-wins semantics. 
+Additionally, during the merge, duplicated elements with the same element IDs are filtered out.
+
+The undo operation was supported via an \emph{undo stack} that stores the inverse of each local operation \cite{pfeil2026aegissheet}.
+During concurrent modifications (e.g., user A undos a cell edit and user B modifies the same cell), conflicts occur, and users can resolve the conflicts manually.
+
+Lastly, \textcite{pfeil2026aegissheet} used markers to store formula ranges. 
+Each formula has a left and right marker and expands with concurrent column/row additions or deletions.
+
+In FormulaSync, using a map for the formula range markers and their move and undo operations can be implemented in the future 
+by using a Replicated Unique List, which was proposed in this article.
 
 
 \subsection{Conflict-free Replicated Spread Sheets}
