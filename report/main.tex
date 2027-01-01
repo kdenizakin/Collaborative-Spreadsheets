@@ -561,29 +561,36 @@ the formula value is set to 0 and a popup message is displayed to the user as di
 \label{sec:future}
 
 \printbibliography
+\newpage
 
+\twocolumn[{\begin{minipage}{\textwidth}
 \section{System Architecture}
-
-\begin{figure*}[!t]
-    \centering
-    \includegraphics[width=\textwidth]{diagrams/formulasync-uml-class-diagram.jpg}
-    \caption{UML class diagram demonstrating the system architecture of FormulaSync.}
-    \label{fig:formulasync-uml-class-diagram}
-\end{figure*}
-
 The system architecture of FormulaSync is illustrated
 in Fig.~\ref{fig:formulasync-uml-class-diagram}.
 
-\FloatBarrier
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{diagrams/FormulaSync_ClassDiagram.png}
+    \caption{UML class diagram demonstrating the system architecture of FormulaSync.}
+    \label{fig:formulasync-uml-class-diagram}
+\end{figure}
+\end{minipage}}]
 
+\clearpage
+
+\twocolumn[{\begin{minipage}{\textwidth}
 \section{Component Diagram}
+Component interactions of FormulaSync are illustrated
+in Fig.~\ref{fig:formulasync-uml-component-diagram}.
 
-\section{Formula Representation}
-Class Diagram / Activity Diagram
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{diagrams/FormulaSync_ComponentDiagram.png}
+    \caption{The UML component diagram of FormulaSync.}
+    \label{fig:formulasync-uml-component-diagram}
+\end{figure}
+\end{minipage}}]
 
-
-\section{Conflict Resolution Semantics}
-Sequence Diagrams
-
+\clearpage
 
 \end{document}
