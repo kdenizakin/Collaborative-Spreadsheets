@@ -63,23 +63,23 @@
 The objective of this guided research was to develop a collaborative spreadsheet application called FormulaSync, 
 that supports collaboration and formula parsing similar to Microsoft Excel.
 
-The main challenge in developing a collaborative spreadsheet is maintaining consistent data across 
-replicas during modifications on the spreadsheet. 
-When this is combined with formula parsing and formula result recalculation, existing frameworks might not be sufficient. 
+The main challenge in developing a collaborative spreadsheet is keeping consistent data across 
+replicas during concurrent modifications on the spreadsheet. 
+When combined with formula parsing and formula result recalculation, frameworks currently in use may not be sufficient. 
 
 Therefore, the objectives of this guided research are as follows:
 \begin{itemize}
-    \item Implementing a spreadsheet that provides collaboration among multiple clients.
-    \item Supporting formula parsing and formula recalculations as features.
-    \item Synchronization of the defined formulas during updates over other replicas.
-    \item The goal is to develop and publish a library for the Node Package Manager (npm) platform, together with a Master's thesis. 
+    \item Implementing a spreadsheet application that provides collaboration among multiple clients.
+    \item Supporting formula parsing and formula recalculations.
+    \item Synchronizing formula ranges during concurrent updates.
+    \item The final goal is to develop and publish a library for the Node Package Manager (npm) platform, together with a Master's thesis. 
 \end{itemize}
 
 FormulaSync is implemented using React.js and TypeScript.
-TypeScript is preferred over JavaScript because it has strict typing, which can make code easier to debug and read. 
+TypeScript is preferred over JavaScript because its strict typing makes code easier to debug and read. 
 Synchronization across multiple clients was achieved by Yjs, which is a JavaScript framework that uses Conflict-free Replicated Data Types (CRDTs)
 for storing shared data among users~\cite{yjs}. Zustand is used for global React state management.
-Updates are transmitted to connected clients using a WebSocket layer, which is implemented by y-websocket.
+Updates are transmitted to connected clients via a WebSocket layer implemented by y-websocket.
 Most of the functionalities have been tested with unit tests.
 
 \subsection{TypeScript and JavaScript}
@@ -87,11 +87,11 @@ Most of the functionalities have been tested with unit tests.
 For implementation, TypeScript was chosen over JavaScript because it is easier to debug and has gained popularity in recent years.
 
 JavaScript is an object-oriented, client-side programming language since it is executed in the user's browser rather than on a server, 
-and an interpreted programming language (JavaScript does not get compiled into machine code like C and C++) 
-that is mostly used for the development of web applications \cite{coursera_typescript_2026}.
+and an interpreted programming language (no compilation into machine code like C and C++) 
+that is mostly used for web application development \cite{coursera_typescript_2026}.
 
-In contrast to TypeScript, JavaScript does not require defining types for variables. 
-This means the type of the variable is determined at runtime, which is called Dynamic Typing. 
+Unlike TypeScript, JavaScript does not require defining types for variables. 
+This means the variable's type is determined at runtime, which is called Dynamic Typing. 
 Dynamic Typing provides flexibility but makes code harder to debug and more error-prone. 
 
 On the other hand, TypeScript is an open-source, strongly and statically typed programming language developed by Microsoft \cite{coursera_typescript_2026}. 
@@ -99,16 +99,33 @@ This means TypeScript requires a compiler that parses the code, performs type ch
 Compile-time type checking makes code debugging easier.
 Even though TypeScript runs slower than JavaScript, it simplifies large-scale application development \cite{coursera_typescript_2026}.
 
-
-\subsection{Yjs Framework Overview}
+\subsection{CRDTs and Yjs Framework Overview}
 \label{sec:yjs-overview}
-FormulaSync uses the Yjs framework and is built on CRDT data types. 
+FormulaSync relies on the Yjs framework for data synchronization, and Yjs is built on CRDTs \cite{yjs}. 
 For this reason, it is beneficial to provide some background information.
 
-According to \textcite{preguica_conflict-free_2018}, Conflict-Free Replicated Data Types CRDTs are special data types that have an interface. 
-When communicating through this interface, replicas eventually converge to the same state when there is concurrency between their operations.
-Concurrency occurs when it is not possible to order events (e.g. two clients executing operations while they are offline).
+The concept of time is important in distributed systems. In a distributed system, relying on a device's physical clock is undesirable because of time skew \cite{preguica_conflict-free_2018}.
+Therefore, \textcite{lamport_time_1978} proposed the \emph{happened before} relation to develop a new approach.
+Each process encounters sequence of events, and the happened-before relation defines a partial ordering of events.
+For instance, if an event A occurred before event B in the same system, it is possible to establish a happened-before relationship between these two events, which is shown as $A \rightarrow B$. 
+Similarly, if event A is a message sending event and event C is a receipt event in another system,
+it means event A happened before event C and can be shown as $A \rightarrow C$. If it is not possible to define a happened-before relationship 
+between events (e.g., two clients executing operations while offline), these events are considered as concurrent to each other.
 This situation is illustrated with a disconnect button in FormulaSync.
+
+On top of this relation, \textcite{lamport_time_1978} introduced \emph{Logical Clocks}, which assign a timestamp to each event.
+According to these timestamps, it was possible to order different events without using physical clocks.
+
+\textcite{mattern_virtual_nodate} argued that Lamport's logical clock definition is not adequate for distributed systems when the happened-before
+relation cannot be established between events using sequence numbers. Thus, he introduced \emph{Vector Clocks} where each process
+in a system has such an instance. These vector clocks store logical clocks of each replica in the system, and they are transmitted 
+via messages. When a replica receives a vector clock from another replica, it updates its own vector clock. 
+Therefore, replicas can gain information about the system time of other replicas.
+
+If operations are concurrent, CRDTs provide a merging mechanism through an interface that results in a deterministic state across replicas \cite{preguica_conflict-free_2018}.
+There are several conflict resolution strategies: \emph{Add-wins}, \emph{Remove-wins}, and \emph{Last-writer-wins}.
+These strategies define the expected outcome of concurrent operations and can be applied selectively to sets, registers, counters, lists, maps, graphs, and JSON structures. 
+For example, add-wins semantics on a set enforces applying the add operation when there is a concurrent remove operation of the same element \cite{preguica_conflict-free_2018}.
 
 
 \section{Related Work}
