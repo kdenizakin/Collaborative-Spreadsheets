@@ -154,9 +154,9 @@ a \code{Y.Map} (to associate row and column IDs with cell contents) and two keep
 The idea was to store keep IDs in these maps when there is a positive update on a cell.
 If there is a removal operation concurrent with a positive update, these maps are iterated over to undo the removal operation.
 
-In conclusion, \textcite{yanakieva_study_2023} proposed a conflict resolution strategy by extending Array/Sequence CRDT.
-However, the reactive formula parsing feature, column/row reordering, and cell copy/pasting have not been implemented and are mentioned as future work.
-We already implemented formula parsing in FormulaSync, and as mentioned in section \ref{sec:future-work}, we planned to work on their remaining suggestions.
+In conclusion, \textcite{yanakieva_study_2023} proposed an update-wins conflict resolution method using existing Yjs data structures.
+However, the reactive formula parsing, column/row reordering, and cell copy/pasting have not been implemented and are mentioned as future work.
+We already implemented reactive formula parsing in FormulaSync, and as mentioned in section \ref{sec:future-work}, we planned to work on their remaining suggestions.
 
 \subsection{AegisSheet: A Compositional CRDT for Collaborative Spreadsheets}
 
